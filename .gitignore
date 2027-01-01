@@ -1,0 +1,10 @@
+# Created by Visual Studio and the build
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Packages and logs
+*.zip
+*.log

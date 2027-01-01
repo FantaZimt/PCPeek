@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PCPeek</RootNamespace>
+    <AssemblyName>PCPeek</AssemblyName>
+    <!-- Shown in the settings under Info. -->
+    <Version>1.11.1</Version>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <!-- Also in Debug builds, otherwise the CPU benchmark would measure unoptimized code. -->
+    <Optimize>true</Optimize>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- Comes with LibreHardwareMonitorLib 0.9.6; keep both versions in step. Used for the SMART values. -->
+    <PackageReference Include="DiskInfoToolkit" Version="1.1.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\*.jpg" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The finished program contains libraries by others; their licenses have to come along. -->
+    <None Update="licenses\**" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Import Include="System.Windows" />
+    <Import Include="System.Windows.Controls" />
+    <Import Include="System.Windows.Data" />
+    <Import Include="System.Windows.Media" />
+  </ItemGroup>
+</Project>

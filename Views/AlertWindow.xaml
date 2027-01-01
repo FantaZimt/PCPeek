@@ -1,0 +1,8 @@
+<Window x:Class="Views.AlertWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="PCPeek" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+ ShowInTaskbar="False" ShowActivated="False" Focusable="False" Topmost="True" SizeToContent="WidthAndHeight" FontFamily="Segoe UI">
+ <!-- The margin leaves room for the shadows of the cards. -->
+ <StackPanel x:Name="Cards" Margin="16,12"/>
+</Window>

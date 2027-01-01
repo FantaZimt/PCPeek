@@ -1,0 +1,42 @@
+# Structure of the source code
+
+- `MainWindow.xaml.vb`: reading loop, navigation, title bar
+- `MainWindow.Table.vb`: search, filters, sorting, favorites
+- `MainWindow.Logging.vb`: recording to a file
+- `MainWindow.Options.vb`, `Views/ThemePreview.vb`: settings page, drivers, backup; small picture of each theme
+- `MainWindow.Hud.vb`, `Views/HudWindow.xaml`: overlay for games
+- `MainWindow.Self.vb`, `Services/SelfUsage.vb`: CPU, memory and running time of the app itself
+- `MainWindow.Overview.vb`, `Services/OverviewBuilder.vb`, `Views/OverviewTile.xaml`: overview with big tiles and a preview under the mouse
+- `MainWindow.Detail.vb`, `Services/DetailBuilder.vb`, `Views/DetailView.vb`, `Views/DetailTile.xaml`: the page behind each tile
+- `MainWindow.Tray.vb`, `Views/TrayIcon.vb`: symbol next to the clock
+- `MainWindow.Info.vb`, `Services/AboutInfo.vb`: info area of the settings; the version number is `Version` in `PCPeek.vbproj`
+- `Services/Autostart.vb`: start with Windows through the task "PCPeek" in the Task Scheduler
+- `MainWindow.Benchmarks.vb`, `Benchmarks/`: benchmarks (the times are at the top of each file); history in `%LocalAppData%\PCPeek\benchmarks.json`
+- `Benchmarks/CpuBenchmark.vb`, `RayPicture.vb`, `RayScene.vb`, `RayTracer.vb`: CPU test, calculates a 3D picture that gets sharper and sharper
+- `Benchmarks/StressMonitor.vb`: stress tests for CPU and GPU, with a fixed time or until they are stopped
+- `Benchmarks/GpuBenchmark.vb`, `CityScene.vb`, `CityShaders.vb`, `OpenGl.vb`: GPU test, flight through a city with FPS, always in 2560 × 1440
+- `Assets/`: pictures for the benchmark page, made by the tests themselves
+- `MainWindow.Games.vb`, `Services/GameFinder.vb`, `Services/GameSession.vb`, `Services/FrameRecord.vb`, `Services/GameLimits.vb`: recognizes games and collects values while they run
+- `Services/GameReports.vb`, `Services/GameVerdict.vb`, `Models/GameReport.vb`, `Views/ReportView.vb`, `Views/ReportGraph.vb`: finished game reports, stored in `%LocalAppData%\PCPeek\games`
+- `MainWindow.Frames.vb`, `Services/FrameMeter.vb`, `Services/FrameStatistics.vb`: FPS and latency through PresentMon
+- `MainWindow.Drives.vb`, `Services/DriveReader.vb`, `Services/SmartNames.vb`: SMART values of drives
+- `MainWindow.Alerts.vb`, `Services/AlertMonitor.vb`, `Views/AlertWindow.xaml`, `Views/AlertCard.xaml`: warnings
+- `Services/HardwareService.vb`: the only place that talks to LibreHardwareMonitor
+- `Services/SensorTree.vb`: turns the sensors into the lines of the table
+- `Services/SensorPicker.vb`: picks the values for headings and tiles
+- `Models/HardwareFacts.vb`, `Services/CardChips.vb`: what is built into this PC, shown as short chips on the tiles
+- `Services/CardMakers.vb`: who built the graphics card, for example ASUS or Palit
+- `Services/GraphicsReader.vb`: Resizable BAR, PCI Express connection and driver of the graphics card
+- `Services/NetworkReader.vb`: speed and addresses of the network adapters
+- `Services/MemoryChannels.vb`: single, dual or quad channel, from the names of the memory slots
+- `Services/SensorLogger.vb`: CSV recordings, saved in `Documents\PCPeek`
+- `Services/Strings.vb`: all texts in English and German
+- `Services/SensorNames.vb`: German names for sensors
+- `Services/Theme.vb`: colors of all themes and their groups
+- `MainWindow.Colors.vb`, `Services/ColorSettings.vb`, `Services/VendorColors.vb`, `Views/HeatColors.vb`: tile colors, tinted names and labels, and numbers that change their color
+- `MainWindow.Marks.vb`, `Views/ColorMark.vb`: rows and columns of the tables in own colors, chosen with a right-click
+- `Views/ColorPicker.vb`: color wheel for every box with a hex code
+- `Services/AppSettings.vb`: settings, saved in `%LocalAppData%\PCPeek\settings.json`
+- `Models/SensorRules.vb`: which sensors count as key readings
+- `Views/`: tiles, graph, language and accent color
+- `licenses/`: licenses of the libraries inside the finished program; they are copied along when publishing

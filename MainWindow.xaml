@@ -1,0 +1,1250 @@
+<Window x:Class="MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:models="clr-namespace:PCPeek.Models"
+ xmlns:views="clr-namespace:PCPeek.Views"
+ Title="PCPeek" Height="860" Width="1320" MinHeight="740" MinWidth="1140"
+ WindowStartupLocation="CenterScreen" Background="{DynamicResource WindowBrush}"
+ Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI">
+ <!-- Replaces the Windows title bar. Dragging, double-click and resizing still work as usual. -->
+ <WindowChrome.WindowChrome>
+  <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False"/>
+ </WindowChrome.WindowChrome>
+
+ <Window.Resources>
+  <!-- Narrow tile at the bottom of the overview. -->
+  <Style x:Key="SmallTile" TargetType="Border">
+   <Setter Property="Background" Value="{DynamicResource CardBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource CardBrush}"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18,0"/><Setter Property="Height" Value="46"/>
+   <!-- Tag holds the color of the tile. -->
+   <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/></Trigger></Style.Triggers>
+  </Style>
+  <!-- Settings page. -->
+  <Style x:Key="SettingCard" TargetType="Border">
+   <Setter Property="Background" Value="{DynamicResource CardBrush}"/><Setter Property="CornerRadius" Value="13"/>
+   <Setter Property="Padding" Value="20,17"/><Setter Property="Margin" Value="0,0,0,14"/>
+  </Style>
+  <Style x:Key="SettingHeading" TargetType="TextBlock"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style x:Key="SettingTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="13"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  <Style x:Key="SettingHint" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="FontSize" Value="12"/>
+   <Setter Property="Margin" Value="0,3,0,0"/><Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="SettingVersion" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource SoftTextBrush}"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="10,0,0,1"/><Setter Property="VerticalAlignment" Value="Bottom"/></Style>
+  <Style x:Key="SettingLine" TargetType="Border"><Setter Property="Height" Value="1"/><Setter Property="Background" Value="{DynamicResource LineBrush}"/><Setter Property="Margin" Value="0,16"/></Style>
+  <!-- Choices at the right end of a line; the last button brings 8 of its own. -->
+  <Style x:Key="SettingChoices" TargetType="StackPanel"><Setter Property="Orientation" Value="Horizontal"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="20,0,-8,0"/></Style>
+  <Style x:Key="TabIcon" TargetType="TextBlock"><Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="14"/><Setter Property="Width" Value="27"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+  <!-- Symbols of the menu on the left. Font symbols where Windows has one, small drawings for the rest. -->
+  <Style x:Key="NavIcon" TargetType="TextBlock" BasedOn="{StaticResource TabIcon}"><Setter Property="Width" Value="29"/></Style>
+  <Style x:Key="NavDrawing" TargetType="Path">
+   <Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/><Setter Property="Margin" Value="-1,0,14,0"/><Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="StrokeThickness" Value="1.15"/><Setter Property="StrokeLineJoin" Value="Round"/><Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/>
+   <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+  </Style>
+  <!-- Smaller in a low window, so that all entries fit. See FitMenu in MainWindow.xaml.vb. -->
+  <Thickness x:Key="NavPadding">14,7</Thickness>
+  <!-- Width of the column with the type of a sensor. MainWindow.Table.vb hides it where it would be empty. -->
+  <GridLength x:Key="TypeColumn">1.3*</GridLength>
+  <!-- The three kinds of lines in the sensor tree. -->
+  <DataTemplate DataType="{x:Type models:DeviceRow}">
+   <Button Style="{StaticResource PlainButton}" Click="Heading_Click">
+    <Border x:Name="Bd" Background="{DynamicResource RaisedBrush}" CornerRadius="8" Margin="0,8,0,3">
+     <Grid>
+     <Border Background="{Binding Mark.Fill}" CornerRadius="8"/>
+     <Border Background="{Binding Mark.Line}" Width="3" CornerRadius="1.5" Margin="0,7" HorizontalAlignment="Left"/>
+     <DockPanel Margin="12,9">
+      <TextBlock x:Name="Arrow" Text="▸" Width="18" FontSize="13" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+      <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,4,0"/>
+      <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding CategoryName}" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+      <TextBlock DockPanel.Dock="Left" Text="{Binding Count}" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+      <Button Style="{StaticResource PlainButton}" Width="30" Height="20" Margin="6,-2,0,-2" HorizontalAlignment="Left" Click="GroupFavorite_Click" ToolTip="{DynamicResource Table.FavoriteGroup}" AutomationProperties.Name="{DynamicResource Table.FavoriteGroup}">
+       <TextBlock x:Name="Star" Text="☆" FontSize="14" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Center"/>
+      </Button>
+     </DockPanel>
+     </Grid>
+    </Border>
+   </Button>
+   <DataTemplate.Triggers>
+    <DataTrigger Binding="{Binding IsExpanded}" Value="True"><Setter TargetName="Arrow" Property="Text" Value="▾"/></DataTrigger>
+    <DataTrigger Binding="{Binding Favorites}" Value="Some"><Setter TargetName="Star" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Favorites}" Value="All"><Setter TargetName="Star" Property="Text" Value="★"/><Setter TargetName="Star" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+    <Trigger SourceName="Bd" Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+   </DataTemplate.Triggers>
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type models:KindRow}">
+   <Button Style="{StaticResource PlainButton}" Click="Heading_Click">
+    <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
+     <Grid>
+     <Border Background="{Binding Mark.Fill}" CornerRadius="6"/>
+     <Border Background="{Binding Mark.Line}" Width="3" CornerRadius="1.5" Margin="0,5" HorizontalAlignment="Left"/>
+     <!-- The star stands in the same column as the stars of the sensors. -->
+     <Button Style="{StaticResource PlainButton}" Width="34" HorizontalAlignment="Left" Panel.ZIndex="1" Click="GroupFavorite_Click" ToolTip="{DynamicResource Table.FavoriteGroup}" AutomationProperties.Name="{DynamicResource Table.FavoriteGroup}">
+      <TextBlock x:Name="Star" Text="☆" FontSize="14" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Center"/>
+     </Button>
+     <DockPanel Margin="34,6,12,6">
+      <TextBlock x:Name="Arrow" Text="▸" Width="16" FontSize="11" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+      <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource SoftTextBrush}" VerticalAlignment="Center" Margin="16,0,4,0"/>
+      <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SoftTextBrush}" VerticalAlignment="Center"/>
+      <TextBlock Text="{Binding Count}" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+     </DockPanel>
+     </Grid>
+    </Border>
+   </Button>
+   <DataTemplate.Triggers>
+    <DataTrigger Binding="{Binding IsExpanded}" Value="True"><Setter TargetName="Arrow" Property="Text" Value="▾"/></DataTrigger>
+    <DataTrigger Binding="{Binding Favorites}" Value="Some"><Setter TargetName="Star" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Favorites}" Value="All"><Setter TargetName="Star" Property="Text" Value="★"/><Setter TargetName="Star" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+    <Trigger SourceName="Bd" Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowHoverBrush}"/></Trigger>
+   </DataTemplate.Triggers>
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type models:SensorRow}">
+   <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
+    <Grid Height="30">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="2.6*"/><ColumnDefinition Width="{DynamicResource TypeColumn}"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
+     <!-- Colors of this row and of the columns. The text starts 8 pixels further right than the color. -->
+     <Border Grid.ColumnSpan="8" Background="{Binding Mark.Fill}" CornerRadius="6"/>
+     <Border Background="{Binding Mark.Line}" Width="3" CornerRadius="1.5" Margin="0,5" HorizontalAlignment="Left"/>
+     <Border Grid.Column="1" Background="{DynamicResource ColumnFill.Name}" Margin="-8,0,8,0"/>
+     <Border Grid.Column="2" Background="{DynamicResource ColumnFill.Type}" Margin="-8,0,8,0"/>
+     <Border Grid.Column="3" Background="{DynamicResource ColumnFill.Value}" Margin="-8,0,8,0"/>
+     <Border Grid.Column="4" Background="{DynamicResource ColumnFill.Minimum}" Margin="-8,0,8,0"/>
+     <Border Grid.Column="5" Background="{DynamicResource ColumnFill.Average}" Margin="-8,0,8,0"/>
+     <Border Grid.Column="6" Background="{DynamicResource ColumnFill.Maximum}" Margin="-8,0,8,0"/>
+     <Button Grid.Column="0" Style="{StaticResource PlainButton}" Click="Favorite_Click" ToolTip="{DynamicResource Table.Favorite}" AutomationProperties.Name="{DynamicResource Table.Favorite}">
+      <TextBlock x:Name="Star" Text="☆" FontSize="14" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Center"/>
+     </Button>
+     <TextBlock x:Name="NameText" Grid.Column="1" Text="{Binding Name}" Style="{StaticResource CellText}"/>
+     <TextBlock Grid.Column="2" Text="{Binding Detail}" Style="{StaticResource MutedText}"/>
+     <TextBlock x:Name="CurrentValue" Grid.Column="3" Text="{Binding Sensor.Value}" Style="{StaticResource CellText}" FontWeight="SemiBold"/>
+     <TextBlock Grid.Column="4" Text="{Binding Sensor.Minimum}" Style="{StaticResource MutedText}"/>
+     <TextBlock Grid.Column="5" Text="{Binding Sensor.Average}" Style="{StaticResource MutedText}"/>
+     <TextBlock Grid.Column="6" Text="{Binding Sensor.Maximum}" Style="{StaticResource MutedText}"/>
+     <StackPanel Grid.Column="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,4,0">
+      <!-- Always faintly visible, so they can be found without moving the mouse over every line. -->
+      <Button x:Name="ColorButton" Style="{StaticResource IconButton}" Content="&#xE790;" Opacity="0.4" ToolTip="{DynamicResource Table.Mark}" AutomationProperties.Name="{DynamicResource Table.Mark}" Click="RowMark_Click"/>
+      <Button x:Name="HudMark" Style="{StaticResource IconButton}" Content="&#xE7F4;" Opacity="0.4" ToolTip="{DynamicResource Table.Hud}" AutomationProperties.Name="{DynamicResource Table.Hud}" Click="RowHud_Click"/>
+      <Button x:Name="AlertMark" Style="{StaticResource IconButton}" Content="&#xEA8F;" Opacity="0.4" ToolTip="{DynamicResource Table.Alert}" AutomationProperties.Name="{DynamicResource Table.Alert}" Click="RowAlert_Click"/>
+     </StackPanel>
+    </Grid>
+   </Border>
+   <DataTemplate.Triggers>
+    <DataTrigger Binding="{Binding IsNested}" Value="True"><Setter TargetName="NameText" Property="Margin" Value="16,0,10,0"/></DataTrigger>
+    <DataTrigger Binding="{Binding Sensor.IsHeated}" Value="True"><Setter TargetName="CurrentValue" Property="Foreground" Value="{Binding Sensor.Heat}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Sensor.IsInHud}" Value="True">
+     <Setter TargetName="HudMark" Property="Opacity" Value="1"/><Setter TargetName="HudMark" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding Sensor.HasAlert}" Value="True">
+     <Setter TargetName="AlertMark" Property="Opacity" Value="1"/><Setter TargetName="AlertMark" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding Sensor.IsFavorite}" Value="True">
+     <Setter TargetName="Star" Property="Text" Value="★"/><Setter TargetName="Star" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+    </DataTrigger>
+    <Trigger SourceName="Bd" Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowHoverBrush}"/><Setter TargetName="ColorButton" Property="Opacity" Value="1"/><Setter TargetName="HudMark" Property="Opacity" Value="1"/><Setter TargetName="AlertMark" Property="Opacity" Value="1"/></Trigger>
+   </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!-- One value of the HUD in the HUD settings. -->
+  <DataTemplate DataType="{x:Type models:HudItem}">
+   <Border x:Name="Tile" Background="{DynamicResource RaisedBrush}" CornerRadius="8" Padding="6,6" Margin="0,0,0,6" Cursor="SizeNS" MouseLeftButtonDown="HudTile_MouseDown">
+    <DockPanel>
+     <TextBlock x:Name="Grip" DockPanel.Dock="Left" Text="&#xE76F;" FontFamily="Segoe MDL2 Assets" FontSize="14" Width="28" TextAlignment="Center" VerticalAlignment="Center"
+      Foreground="{DynamicResource MutedBrush}" ToolTip="{DynamicResource Hud.Drag}"/>
+     <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{DynamicResource Common.Remove}" AutomationProperties.Name="{DynamicResource Common.Remove}" Click="HudRemove_Click"/>
+     <ToggleButton DockPanel.Dock="Right" Style="{StaticResource FilterToggle}" Content="{DynamicResource Hud.Graph}" IsChecked="{Binding ShowGraph}" Margin="8,0,4,0" VerticalAlignment="Center" Click="HudItem_Changed"/>
+     <TextBox DockPanel.Dock="Right" Style="{StaticResource SearchTextBox}" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Width="96" Height="28" FontSize="12" MaxLength="24"
+      ToolTip="{DynamicResource Hud.Label}" AutomationProperties.Name="{DynamicResource Hud.Label}" TextChanged="HudItem_Changed"/>
+     <StackPanel Margin="8,0,8,0" VerticalAlignment="Center">
+      <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding Detail}" FontSize="10" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </DockPanel>
+   </Border>
+   <DataTemplate.Triggers>
+    <Trigger SourceName="Tile" Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="{DynamicResource HoverBrush}"/><Setter TargetName="Grip" Property="Foreground" Value="{DynamicResource AccentBrush}"/></Trigger>
+   </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!-- One warning in the warning settings. -->
+  <DataTemplate DataType="{x:Type models:AlertRule}">
+   <Border x:Name="Bd" Background="{DynamicResource RaisedBrush}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,6">
+    <DockPanel>
+     <ToggleButton DockPanel.Dock="Left" Style="{StaticResource FilterToggle}" Content="{DynamicResource Alert.On}" IsChecked="{Binding IsEnabled}" Margin="0,0,12,0" VerticalAlignment="Center" Click="AlertRule_Changed"/>
+     <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{DynamicResource Common.Remove}" AutomationProperties.Name="{DynamicResource Common.Remove}" Click="AlertRemove_Click"/>
+     <TextBlock DockPanel.Dock="Right" Text="{Binding Unit}" Width="44" Foreground="{DynamicResource MutedBrush}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
+     <TextBox DockPanel.Dock="Right" Style="{StaticResource SearchTextBox}" Text="{Binding ThresholdText, UpdateSourceTrigger=PropertyChanged}" Width="78" Height="30" MaxLength="9"
+      AutomationProperties.Name="{DynamicResource Alert.Limit}" TextChanged="AlertLimit_TextChanged"/>
+     <Button x:Name="Direction" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Alert.Above}" Height="30" Padding="10,0" MinWidth="58" Margin="10,0,8,0" Click="AlertDirection_Click"/>
+     <TextBlock DockPanel.Dock="Right" x:Name="CurrentText" Text="{Binding Current}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding Detail}" FontSize="10" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </DockPanel>
+   </Border>
+   <DataTemplate.Triggers>
+    <DataTrigger Binding="{Binding IsBelow}" Value="True"><Setter TargetName="Direction" Property="Content" Value="{DynamicResource Alert.Below}"/></DataTrigger>
+    <DataTrigger Binding="{Binding IsActive}" Value="True">
+     <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ErrorBrush}"/><Setter TargetName="CurrentText" Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+    </DataTrigger>
+   </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!-- One SMART value of a drive. -->
+  <DataTemplate DataType="{x:Type models:DriveAttribute}">
+   <Grid MinHeight="30" Background="Transparent">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="3.2*"/><ColumnDefinition Width="1.7*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="100"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+    <Border Grid.ColumnSpan="6" Background="{Binding Mark.Fill}" CornerRadius="6" Margin="-8,0,0,0"/>
+    <Border Background="{Binding Mark.Line}" Width="3" CornerRadius="1.5" Margin="-8,5,0,5" HorizontalAlignment="Left"/>
+    <Border Grid.Column="1" Background="{DynamicResource ColumnFill.SmartName}" Margin="-8,0,8,0"/>
+    <Border Grid.Column="2" Background="{DynamicResource ColumnFill.SmartRaw}" Margin="-8,0,8,0"/>
+    <Border x:Name="CurrentFill" Grid.Column="3" Background="{DynamicResource ColumnFill.SmartCurrent}" Margin="-8,0,8,0"/>
+    <Border x:Name="WorstFill" Grid.Column="4" Background="{DynamicResource ColumnFill.SmartWorst}" Margin="-8,0,8,0"/>
+    <Border x:Name="ThresholdFill" Grid.Column="5" Background="{DynamicResource ColumnFill.SmartThreshold}" Margin="-8,0,8,0"/>
+    <TextBlock Text="{Binding Code}" Style="{StaticResource MutedText}" FontSize="11"/>
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,4,12,4">
+     <TextBlock x:Name="NameText" Text="{Binding Name}" FontSize="12"/>
+     <TextBlock x:Name="HintText" Text="{Binding Hint}" FontSize="10" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+    </StackPanel>
+    <TextBlock x:Name="RawText" Grid.Column="2" Text="{Binding RawText}" Style="{StaticResource CellText}" FontWeight="SemiBold"/>
+    <TextBlock Grid.Column="3" Text="{Binding Current}" Style="{StaticResource MutedText}"/>
+    <TextBlock Grid.Column="4" Text="{Binding Worst}" Style="{StaticResource MutedText}"/>
+    <TextBlock Grid.Column="5" Text="{Binding Threshold}" Style="{StaticResource MutedText}"/>
+   </Grid>
+   <DataTemplate.Triggers>
+    <!-- NVMe drives do not have these three columns. -->
+    <DataTrigger Binding="{Binding Current}" Value="">
+     <Setter TargetName="CurrentFill" Property="Visibility" Value="Collapsed"/><Setter TargetName="WorstFill" Property="Visibility" Value="Collapsed"/><Setter TargetName="ThresholdFill" Property="Visibility" Value="Collapsed"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding Hint}" Value=""><Setter TargetName="HintText" Property="Visibility" Value="Collapsed"/></DataTrigger>
+    <DataTrigger Binding="{Binding HasProblem}" Value="True">
+     <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource ErrorBrush}"/><Setter TargetName="RawText" Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+    </DataTrigger>
+   </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!-- One benchmark number, and one earlier run. -->
+  <DataTemplate DataType="{x:Type models:BenchmarkValue}">
+   <DockPanel Margin="0,0,0,9">
+    <TextBlock DockPanel.Dock="Right" Text="{Binding Change}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Width="58" TextAlignment="Right" VerticalAlignment="Center"/>
+    <TextBlock DockPanel.Dock="Right" Text="{Binding Text}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+    <StackPanel VerticalAlignment="Center">
+     <TextBlock Text="{Binding Label}" Foreground="{DynamicResource SoftTextBrush}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Text="{Binding SpreadText}" FontSize="10">
+      <TextBlock.Style>
+       <Style TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+       </Style>
+      </TextBlock.Style>
+     </TextBlock>
+    </StackPanel>
+   </DockPanel>
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type models:BenchmarkResult}">
+   <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,10" ToolTip="{Binding Summary}" Background="Transparent">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+     <StackPanel Margin="0,0,14,0" VerticalAlignment="Center">
+      <TextBlock Text="{Binding Device}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding DateText}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,2,0,0"/>
+     </StackPanel>
+     <StackPanel Grid.Column="1" VerticalAlignment="Center">
+      <ProgressBar Maximum="1" Value="{Binding BarShare, Mode=OneWay}" Height="10" BorderThickness="0" Background="{DynamicResource LineBrush}" Foreground="{DynamicResource AccentBrush}"/>
+      <TextBlock Text="{Binding Conditions}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+     <StackPanel Grid.Column="2" VerticalAlignment="Center">
+      <TextBlock Text="{Binding Headline.Text}" FontSize="16" FontWeight="SemiBold" TextAlignment="Right"/>
+      <TextBlock Text="{Binding Headline.Label}" Foreground="{DynamicResource MutedBrush}" FontSize="10" TextAlignment="Right"/>
+     </StackPanel>
+    </Grid>
+   </Border>
+  </DataTemplate>
+  <!-- Large buttons at the top of the benchmark page. -->
+  <Style x:Key="BenchTab" TargetType="RadioButton">
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Margin" Value="0,0,12,0"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border x:Name="Bd" Background="{DynamicResource CardBrush}" BorderBrush="Transparent" BorderThickness="2" CornerRadius="13" Padding="18,12">
+       <ContentPresenter/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource RaisedBrush}"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MutedBrush}"/></Trigger>
+       <Trigger Property="IsChecked" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+
+ <Grid x:Name="RootGrid" Background="{DynamicResource WindowBrush}">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}">
+   <DockPanel Margin="18,22">
+    <StackPanel DockPanel.Dock="Bottom">
+     <RadioButton Style="{StaticResource NavButton}" Tag="Benchmark" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEC4A;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Benchmark}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Games" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Games}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Hud" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7F4;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Hud}"/></StackPanel>
+     </RadioButton>
+     <RadioButton x:Name="AlertsNav" Style="{StaticResource NavButton}" Tag="Alerts" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEA8F;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Alerts}"/></StackPanel>
+     </RadioButton>
+     <RadioButton x:Name="LoggingNav" Style="{StaticResource NavButton}" Tag="Logging" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7C8;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Logging}"/></StackPanel>
+     </RadioButton>
+     <RadioButton x:Name="SettingsNav" Style="{StaticResource NavButton}" Tag="Settings" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Settings}"/></StackPanel>
+     </RadioButton>
+
+     <Border Background="{DynamicResource SubtleBrush}" CornerRadius="10" Padding="12" Margin="0,10,0,0">
+      <StackPanel><TextBlock Text="{DynamicResource Side.Status}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
+       <TextBlock x:Name="SidebarStatus" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
+       <TextBlock x:Name="SidebarRecording" Visibility="Collapsed" Text="{DynamicResource Status.Recording}" FontSize="11" Foreground="{DynamicResource AccentBrush}" Margin="0,5,0,0"/>
+       <TextBlock x:Name="SidebarGame" Visibility="Collapsed" Text="{DynamicResource Status.Game}" FontSize="11" Foreground="{DynamicResource AccentBrush}" Margin="0,5,0,0"/>
+       <TextBlock x:Name="SidebarAlert" Visibility="Collapsed" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ErrorBrush}" Margin="0,5,0,0"/>
+       <!-- What the app itself uses. Labels and values have their own columns, so nothing moves when a number changes. -->
+       <Border x:Name="SelfPanel" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,9,0,0" Padding="0,7,0,0" Background="Transparent" ToolTip="{DynamicResource Self.Hint}">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+         <Grid.RowDefinitions><RowDefinition Height="17"/><RowDefinition Height="17"/><RowDefinition Height="17"/><RowDefinition Height="17"/></Grid.RowDefinitions>
+         <TextBlock Grid.Row="0" Text="{DynamicResource Self.Processor}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
+         <TextBlock x:Name="SelfProcessor" Grid.Row="0" Grid.Column="1" Foreground="{DynamicResource SoftTextBrush}" FontSize="11"/>
+         <TextBlock Grid.Row="1" Text="{DynamicResource Self.Memory}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
+         <TextBlock x:Name="SelfMemory" Grid.Row="1" Grid.Column="1" Foreground="{DynamicResource SoftTextBrush}" FontSize="11"/>
+         <TextBlock Grid.Row="2" Text="{DynamicResource Self.Runtime}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
+         <TextBlock x:Name="SelfRuntime" Grid.Row="2" Grid.Column="1" Foreground="{DynamicResource SoftTextBrush}" FontSize="11"/>
+         <TextBlock Grid.Row="3" Text="{DynamicResource Self.Started}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/>
+         <TextBlock x:Name="SelfStarted" Grid.Row="3" Grid.Column="1" Foreground="{DynamicResource SoftTextBrush}" FontSize="11"/>
+        </Grid>
+       </Border>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+    <!-- Scrolls only if the window is too low for all pages. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <StackPanel ButtonBase.Click="DevicePages_Click">
+     <StackPanel Orientation="Horizontal">
+      <Viewbox Width="30" Height="30" Margin="0,2,10,0"><Canvas Width="256" Height="256">
+       <Path Data="M128 24 L232 128 L128 232 L24 128 Z" Stroke="{DynamicResource AccentBrush}" StrokeThickness="24" StrokeLineJoin="Round"/>
+       <Path Data="M80 128 H105 L120 92 L139 166 L153 128 H176" Stroke="{DynamicResource TextBrush}" StrokeThickness="16" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      </Canvas></Viewbox>
+      <TextBlock Text="PCPeek" FontSize="24" FontWeight="Bold"/>
+     </StackPanel>
+     <TextBlock Text="{DynamicResource Side.Tagline}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="4,3,0,28"/>
+     <TextBlock Text="{DynamicResource Side.Workspace}" Foreground="{DynamicResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="10,0,0,8"/>
+     <RadioButton x:Name="DashboardNav" Style="{StaticResource NavButton}" Tag="Dashboard" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xF246;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Dashboard}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Favorites" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE734;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Favorites}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="AllSensors" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FD;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.AllSensors}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Processor" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE950;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Processor}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Graphics" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><Path Style="{StaticResource NavDrawing}" Data="M1.5,2 V14 M1.5,4 H15 V11 H1.5 M4,11 V13 H9 V11 M12.3,7.5 A1.9,1.9 0 1 1 8.5,7.5 A1.9,1.9 0 1 1 12.3,7.5 M4,6.2 V8.8"/><TextBlock Text="{DynamicResource Page.Graphics}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Motherboard" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><Path Style="{StaticResource NavDrawing}" Data="M1.5,1.5 H14.5 V14.5 H1.5 Z M4,4 H8 V8 H4 Z M10.7,4 V8.5 M12.6,4 V8.5 M4,11 H12.5 M4,12.9 H9"/><TextBlock Text="{DynamicResource Page.Motherboard}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Memory" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><Path Style="{StaticResource NavDrawing}" Data="M1,4.5 H15 V11 H1 Z M4.2,6.7 V8.8 M8,6.7 V8.8 M11.8,6.7 V8.8 M3,11 V12.8 M6.3,11 V12.8 M9.7,11 V12.8 M13,11 V12.8"/><TextBlock Text="{DynamicResource Page.Memory}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Storage" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEDA2;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Storage}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" Tag="Network" Checked="Navigation_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE968;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Network}"/></StackPanel>
+     </RadioButton>
+    </StackPanel>
+    </ScrollViewer>
+   </DockPanel>
+  </Border>
+  <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="1">
+   <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="{DynamicResource Window.Minimize}" AutomationProperties.Name="{DynamicResource Window.Minimize}" Click="Minimize_Click"/>
+   <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="{DynamicResource Window.Maximize}" AutomationProperties.Name="{DynamicResource Window.Maximize}" Click="Maximize_Click"/>
+   <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" ToolTip="{DynamicResource Window.Close}" AutomationProperties.Name="{DynamicResource Window.Close}" Click="Close_Click"/>
+  </StackPanel>
+  <Grid Grid.Column="1" Margin="34,40,34,26">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <Grid Grid.Row="0" Margin="0,0,0,22">
+    <!-- Only as wide as its text: otherwise it would lie invisibly over the buttons on the right and catch their clicks. -->
+    <StackPanel HorizontalAlignment="Left"><TextBlock x:Name="PageTitle" FontSize="29" FontWeight="SemiBold"/>
+     <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="1,5,0,0"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+    <StackPanel x:Name="StorageViews" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed">
+     <RadioButton x:Name="StorageSensorsChoice" Style="{StaticResource ChoiceButton}" GroupName="StorageView" Content="{DynamicResource Storage.Sensors}" Checked="StorageView_Checked"/>
+     <RadioButton x:Name="StorageSmartChoice" Style="{StaticResource ChoiceButton}" GroupName="StorageView" Content="{DynamicResource Storage.Smart}" Checked="StorageView_Checked"/>
+    </StackPanel>
+    <Button x:Name="MoreDetails" Visibility="Collapsed" Style="{StaticResource ActionButton}" Content="{DynamicResource Detail.Extended}" ToolTip="{DynamicResource Detail.ExtendedHint}" VerticalAlignment="Center" Margin="0,0,14,0" Click="MoreDetails_Click"/>
+    <Button x:Name="DetailBack" Visibility="Collapsed" Style="{StaticResource ActionButton}" VerticalAlignment="Center" Margin="0,0,14,0" Click="DetailBack_Click"/>
+    <Button x:Name="DetailSensors" Visibility="Collapsed" Style="{StaticResource ActionButton}" Content="{DynamicResource Detail.Sensors}" ToolTip="{DynamicResource Detail.SensorsHint}" VerticalAlignment="Center" Margin="-4,0,14,0" Click="DetailSensors_Click"/>
+    <Border VerticalAlignment="Center" Background="{DynamicResource SubtleBrush}" CornerRadius="16" Padding="12,7">
+     <TextBlock x:Name="HeaderStatus" FontSize="9" FontWeight="Bold"/>
+    </Border>
+    </StackPanel>
+   </Grid>
+   <Border x:Name="DriverNotice" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}"
+    BorderThickness="1" CornerRadius="13" Padding="17,13" Margin="0,0,0,18">
+    <DockPanel>
+     <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{DynamicResource Driver.Get}" Margin="16,0,0,0" Click="GetDriver_Click"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock x:Name="DriverNoticeTitle" FontSize="13" FontWeight="SemiBold"/>
+      <TextBlock Text="{DynamicResource Driver.Hint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+     </StackPanel>
+    </DockPanel>
+   </Border>
+   <Grid x:Name="OverviewPanel" Grid.Row="3">
+    <!-- The tiles fill the page. Only in a very low window there is a scroll bar. -->
+    <ScrollViewer x:Name="OverviewScroll" VerticalScrollBarVisibility="Auto">
+     <Grid Height="{Binding ViewportHeight, ElementName=OverviewScroll}" MinHeight="570">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Button Grid.Column="0" Grid.Row="0" Margin="0,0,0,14" Style="{StaticResource PlainButton}" VerticalContentAlignment="Stretch" Tag="Processor" AutomationProperties.Name="{DynamicResource Page.Processor}" Click="Card_Click" MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
+       <views:OverviewTile x:Name="ProcessorTile" Part="Processor"/>
+      </Button>
+      <Button Grid.Column="2" Grid.Row="0" Margin="0,0,0,14" Style="{StaticResource PlainButton}" VerticalContentAlignment="Stretch" Tag="Graphics" AutomationProperties.Name="{DynamicResource Page.Graphics}" Click="Card_Click" MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
+       <views:OverviewTile x:Name="GraphicsTile" Part="Graphics"/>
+      </Button>
+      <Button Grid.Column="0" Grid.Row="1" Margin="0,0,0,14" Style="{StaticResource PlainButton}" VerticalContentAlignment="Stretch" Tag="Memory" AutomationProperties.Name="{DynamicResource Page.Memory}" Click="Card_Click" MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
+       <views:OverviewTile x:Name="MemoryTile" Part="Memory"/>
+      </Button>
+      <Button Grid.Column="2" Grid.Row="1" Margin="0,0,0,14" Style="{StaticResource PlainButton}" VerticalContentAlignment="Stretch" Tag="Storage" AutomationProperties.Name="{DynamicResource Page.Storage}" Click="Card_Click" MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
+       <views:OverviewTile x:Name="StorageTile" Part="Storage"/>
+      </Button>
+      <Button Grid.Row="2" Style="{StaticResource PlainButton}" Tag="Motherboard" AutomationProperties.Name="{DynamicResource Page.Motherboard}" Click="Card_Click" MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
+       <Border Style="{StaticResource SmallTile}" Tag="{DynamicResource MotherboardBrush}">
+        <DockPanel>
+         <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Overview.Board}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MotherboardBrush}" VerticalAlignment="Center"/>
+         <TextBlock x:Name="BoardText" FontSize="12" FontWeight="SemiBold" Margin="16,0,0,0" TextAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+       </Border>
+      </Button>
+      <Button Grid.Column="2" Grid.Row="2" Style="{StaticResource PlainButton}" Tag="Network" AutomationProperties.Name="{DynamicResource Page.Network}" Click="Card_Click" MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
+       <Border Style="{StaticResource SmallTile}" Tag="{DynamicResource NetworkBrush}">
+        <DockPanel>
+         <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Overview.Network}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource NetworkBrush}" VerticalAlignment="Center"/>
+         <TextBlock x:Name="NetworkText" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center"/>
+         <TextBlock x:Name="NetworkName" FontSize="12" Foreground="{DynamicResource NetworkNameBrush}" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+       </Border>
+      </Button>
+     </Grid>
+    </ScrollViewer>
+    <!-- Preview of a page. The mouse goes through it, otherwise it would close itself. -->
+    <Grid IsHitTestVisible="False">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <Border x:Name="PagePreview" Visibility="Collapsed" Background="{DynamicResource WindowBrush}" BorderThickness="1.5" CornerRadius="14" Padding="14,12">
+      <DockPanel>
+       <DockPanel DockPanel.Dock="Top" Margin="2,0,2,10">
+        <TextBlock x:Name="PreviewTitle" DockPanel.Dock="Left" FontSize="15" FontWeight="SemiBold"/>
+        <TextBlock x:Name="PreviewDevice" FontSize="12" Margin="12,0,0,1" VerticalAlignment="Bottom" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+       <TextBlock Text="{DynamicResource Overview.ClickDetail}" DockPanel.Dock="Bottom" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+       <Canvas x:Name="PreviewArea" ClipToBounds="True"><views:DetailView x:Name="PreviewView" IsCompact="True"/></Canvas>
+      </DockPanel>
+     </Border>
+    </Grid>
+   </Grid>
+
+   <Border x:Name="SensorPanel" Grid.Row="3" Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="18,18,8,10">
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <!-- What the symbols mean, always in view. -->
+     <Border Grid.Row="4" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,6,10,0" Padding="0,8,0,1">
+      <WrapPanel>
+       <WrapPanel.Resources>
+        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="6,0,20,0"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+        <Style x:Key="LegendIcon" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource SoftTextBrush}"/><Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="13"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+       </WrapPanel.Resources>
+       <TextBlock Text="☆" FontSize="14" Foreground="{DynamicResource SoftTextBrush}" Margin="0"/><TextBlock Text="{DynamicResource Legend.Favorite}"/>
+       <TextBlock Text="&#xE790;" Style="{StaticResource LegendIcon}"/><TextBlock Text="{DynamicResource Legend.Mark}"/>
+       <TextBlock Text="&#xE7F4;" Style="{StaticResource LegendIcon}"/><TextBlock Text="{DynamicResource Legend.Hud}"/>
+       <TextBlock Text="&#xEA8F;" Style="{StaticResource LegendIcon}"/><TextBlock Text="{DynamicResource Legend.Alert}"/>
+       <TextBlock Text="{DynamicResource Legend.RightClick}" Margin="0"/>
+      </WrapPanel>
+     </Border>
+     <DockPanel Grid.Row="0" Margin="0,0,10,12">
+      <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
+       <TextBox x:Name="SearchBox" Width="210" Height="34" Style="{StaticResource SearchTextBox}"
+        AutomationProperties.Name="{DynamicResource Table.Search}" TextChanged="SearchBox_TextChanged"/>
+       <TextBlock x:Name="SearchHint" Text="{DynamicResource Table.Search}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Grid>
+      <Button x:Name="ResetButton" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Table.Reset}" ToolTip="{DynamicResource Table.ResetHint}" Margin="0,0,10,0" IsEnabled="False" Click="Reset_Click"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Table.Collapse}" Margin="0,0,10,0" Click="CollapseAll_Click"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Table.Expand}" Margin="12,0,10,0" Click="ExpandAll_Click"/>
+      <StackPanel VerticalAlignment="Center"><TextBlock x:Name="TableTitle" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+       <TextBlock x:Name="TableSubtitle" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+     </DockPanel>
+     <WrapPanel x:Name="KindFilters" Grid.Row="1" Margin="0,0,10,6">
+      <RadioButton x:Name="AllKinds" Style="{StaticResource FilterChip}" Content="{DynamicResource Filter.All}" Tag="All" Checked="Kind_Checked"/>
+      <RadioButton Style="{StaticResource FilterChip}" Content="{DynamicResource Kind.Temperature}" Tag="Temperature" Checked="Kind_Checked"/>
+      <RadioButton Style="{StaticResource FilterChip}" Content="{DynamicResource Kind.Load}" Tag="Load" Checked="Kind_Checked"/>
+      <RadioButton Style="{StaticResource FilterChip}" Content="{DynamicResource Kind.Clock}" Tag="Clock" Checked="Kind_Checked"/>
+      <RadioButton Style="{StaticResource FilterChip}" Content="{DynamicResource Kind.Fan}" Tag="Fan" Checked="Kind_Checked"/>
+      <RadioButton Style="{StaticResource FilterChip}" Content="{DynamicResource Kind.Power}" Tag="Power" Checked="Kind_Checked"/>
+      <RadioButton Style="{StaticResource FilterChip}" Content="{DynamicResource Kind.Voltage}" Tag="Voltage" Checked="Kind_Checked"/>
+      <RadioButton Style="{StaticResource FilterChip}" Content="{DynamicResource Filter.Other}" Tag="Other" Checked="Kind_Checked"/>
+      <ToggleButton x:Name="InactiveToggle" Style="{StaticResource FilterToggle}" Margin="12,0,0,6" ToolTip="{DynamicResource Table.InactiveHint}" Click="Inactive_Click"/>
+     </WrapPanel>
+     <Grid x:Name="ColumnHeadings" Grid.Row="2" Height="32" Margin="0,0,10,0" Background="Transparent" ToolTip="{DynamicResource Table.ColumnHint}" MouseRightButtonUp="Columns_RightClick">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="2.6*"/><ColumnDefinition Width="{DynamicResource TypeColumn}"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
+      <Border Grid.Column="1" Background="{DynamicResource ColumnFill.Name}" BorderBrush="{DynamicResource ColumnLine.Name}" BorderThickness="0,0,0,2" Margin="-8,0,8,0"/>
+      <Border Grid.Column="2" Background="{DynamicResource ColumnFill.Type}" BorderBrush="{DynamicResource ColumnLine.Type}" BorderThickness="0,0,0,2" Margin="-8,0,8,0"/>
+      <Border Grid.Column="3" Background="{DynamicResource ColumnFill.Value}" BorderBrush="{DynamicResource ColumnLine.Value}" BorderThickness="0,0,0,2" Margin="-8,0,8,0"/>
+      <Border Grid.Column="4" Background="{DynamicResource ColumnFill.Minimum}" BorderBrush="{DynamicResource ColumnLine.Minimum}" BorderThickness="0,0,0,2" Margin="-8,0,8,0"/>
+      <Border Grid.Column="5" Background="{DynamicResource ColumnFill.Average}" BorderBrush="{DynamicResource ColumnLine.Average}" BorderThickness="0,0,0,2" Margin="-8,0,8,0"/>
+      <Border Grid.Column="6" Background="{DynamicResource ColumnFill.Maximum}" BorderBrush="{DynamicResource ColumnLine.Maximum}" BorderThickness="0,0,0,2" Margin="-8,0,8,0"/>
+      <TextBlock Text="{DynamicResource Column.Favorite}" ToolTip="{DynamicResource Table.Favorite}" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <TextBlock Grid.Column="7" Text="{DynamicResource Column.Actions}" ToolTip="{DynamicResource Column.ActionsHint}" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold" Width="84" Margin="0,0,4,0" TextAlignment="Center" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      <Button Grid.Column="1" Style="{StaticResource SortButton}" CommandParameter="Name" Margin="16,0,0,0" Content="{DynamicResource Column.Sensor}" Click="Sort_Click"/>
+      <TextBlock Grid.Column="2" Text="{DynamicResource Column.Type}" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      <Button Grid.Column="3" Style="{StaticResource SortButton}" CommandParameter="Value" Content="{DynamicResource Column.Current}" Click="Sort_Click"/>
+      <Button Grid.Column="4" Style="{StaticResource SortButton}" CommandParameter="Minimum" Content="{DynamicResource Column.Minimum}" Click="Sort_Click"/>
+      <Button Grid.Column="5" Style="{StaticResource SortButton}" CommandParameter="Average" Content="{DynamicResource Column.Average}" Click="Sort_Click"/>
+      <Button Grid.Column="6" Style="{StaticResource SortButton}" CommandParameter="Maximum" Content="{DynamicResource Column.Maximum}" Click="Sort_Click"/>
+     </Grid>
+     <!-- Only the lines that are on screen are created, no matter how many sensors there are. -->
+     <ListBox x:Name="SensorList" Grid.Row="3" MouseRightButtonUp="Table_RightClick" Background="Transparent" BorderThickness="0" Padding="0" Foreground="{DynamicResource TextBrush}"
+      ItemContainerStyle="{StaticResource TreeLine}" HorizontalContentAlignment="Stretch"
+      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.CanContentScroll="True"
+      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"/>
+     <TextBlock x:Name="EmptyText" Grid.Row="3" Visibility="Collapsed" Foreground="{DynamicResource MutedBrush}" FontSize="13"
+      HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center"/>
+    </Grid>
+   </Border>
+
+   <Border x:Name="LoggingPanel" Grid.Row="3" Visibility="Collapsed" VerticalAlignment="Top" Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="22">
+    <StackPanel>
+     <StackPanel x:Name="LogChoices">
+      <TextBlock Text="{DynamicResource Log.What}" FontSize="15" FontWeight="SemiBold"/>
+      <StackPanel x:Name="LogScopeChoices" Orientation="Horizontal" Margin="0,10,0,0">
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogScope" Content="{DynamicResource Log.Scope.Key}" Tag="Key" Checked="LogScope_Checked"/>
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogScope" Content="{DynamicResource Log.Scope.Favorites}" Tag="Favorites" Checked="LogScope_Checked"/>
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogScope" Content="{DynamicResource Log.Scope.All}" Tag="All" Checked="LogScope_Checked"/>
+      </StackPanel>
+      <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,18"/>
+      <TextBlock Text="{DynamicResource Log.Duration}" FontSize="15" FontWeight="SemiBold"/>
+      <TextBlock Text="{DynamicResource Log.Rate}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,10" TextWrapping="Wrap"/>
+      <StackPanel x:Name="LogDurationChoices" Orientation="Horizontal">
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogDuration" Content="1 min" Tag="1" Checked="LogDuration_Checked"/>
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogDuration" Content="5 min" Tag="5" Checked="LogDuration_Checked"/>
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogDuration" Content="15 min" Tag="15" Checked="LogDuration_Checked"/>
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogDuration" Content="30 min" Tag="30" Checked="LogDuration_Checked"/>
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogDuration" Content="1 h" Tag="60" Checked="LogDuration_Checked"/>
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogDuration" Content="3 h" Tag="180" Checked="LogDuration_Checked"/>
+       <RadioButton Style="{StaticResource ChoiceButton}" GroupName="LogDuration" Content="{DynamicResource Log.Unlimited}" Tag="0" Checked="LogDuration_Checked"/>
+      </StackPanel>
+     </StackPanel>
+     <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,18"/>
+     <TextBlock x:Name="LogStatus" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+     <TextBlock x:Name="LogFile" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+      <Button x:Name="LogButton" Style="{StaticResource AccentButton}" Margin="0,0,10,0" Click="Log_Click"/>
+      <Button Style="{StaticResource ActionButton}" Content="{DynamicResource Log.Folder}" Click="LogFolder_Click"/>
+     </StackPanel>
+    </StackPanel>
+   </Border>
+
+   <ScrollViewer x:Name="SmartPanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+     <WrapPanel x:Name="DriveChoices" Margin="0,0,0,8"/>
+     <TextBlock x:Name="SmartMessage" Foreground="{DynamicResource MutedBrush}" FontSize="13" TextWrapping="Wrap"/>
+     <Border x:Name="SmartCard" Visibility="Collapsed" Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="22,18">
+      <StackPanel>
+       <DockPanel>
+        <TextBlock x:Name="SmartHealth" DockPanel.Dock="Right" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="20,0,0,0"/>
+        <StackPanel>
+         <TextBlock x:Name="SmartName" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+         <TextBlock x:Name="SmartDetails" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0"/>
+         <TextBlock x:Name="SmartVerdict" Foreground="{DynamicResource SoftTextBrush}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+       </DockPanel>
+       <UniformGrid Rows="1" Margin="0,18,-10,18">
+         <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource Smart.Life}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/><TextBlock x:Name="SmartLife" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+         <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource Smart.Temperature}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/><TextBlock x:Name="SmartTemperature" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+         <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource Smart.OnTime}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/><TextBlock x:Name="SmartOnTime" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+         <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource Smart.Starts}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/><TextBlock x:Name="SmartStarts" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+         <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource Smart.Read}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/><TextBlock x:Name="SmartRead" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+         <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource Smart.Written}" Foreground="{DynamicResource MutedBrush}" FontSize="11"/><TextBlock x:Name="SmartWritten" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+       </UniformGrid>
+       <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,6,0,0">
+        <Grid Height="28" Background="Transparent" ToolTip="{DynamicResource Smart.ColumnHint}" MouseRightButtonUp="Columns_RightClick">
+         <Grid.Resources><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style></Grid.Resources>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="3.2*"/><ColumnDefinition Width="1.7*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="100"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+         <Border Grid.Column="1" Background="{DynamicResource ColumnFill.SmartName}" BorderBrush="{DynamicResource ColumnLine.SmartName}" BorderThickness="0,0,0,2" Margin="-8,0,8,0"/>
+         <Border Grid.Column="2" Background="{DynamicResource ColumnFill.SmartRaw}" BorderBrush="{DynamicResource ColumnLine.SmartRaw}" BorderThickness="0,0,0,2" Margin="-8,0,8,0"/>
+         <Border Grid.Column="3" Background="{DynamicResource ColumnFill.SmartCurrent}" BorderBrush="{DynamicResource ColumnLine.SmartCurrent}" BorderThickness="0,0,0,2" Margin="-8,0,8,0" Visibility="{Binding Visibility, ElementName=SmartCurrentHeading}"/>
+         <Border Grid.Column="4" Background="{DynamicResource ColumnFill.SmartWorst}" BorderBrush="{DynamicResource ColumnLine.SmartWorst}" BorderThickness="0,0,0,2" Margin="-8,0,8,0" Visibility="{Binding Visibility, ElementName=SmartWorstHeading}"/>
+         <Border Grid.Column="5" Background="{DynamicResource ColumnFill.SmartThreshold}" BorderBrush="{DynamicResource ColumnLine.SmartThreshold}" BorderThickness="0,0,0,2" Margin="-8,0,8,0" Visibility="{Binding Visibility, ElementName=SmartThresholdHeading}"/>
+         <TextBlock Text="ID" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold"/>
+         <TextBlock Grid.Column="1" Text="{DynamicResource Smart.Column.Name}" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold"/>
+         <TextBlock Grid.Column="2" Text="{DynamicResource Smart.Column.Raw}" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold"/>
+         <TextBlock x:Name="SmartCurrentHeading" Grid.Column="3" Text="{DynamicResource Smart.Column.Current}" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold"/>
+         <TextBlock x:Name="SmartWorstHeading" Grid.Column="4" Text="{DynamicResource Smart.Column.Worst}" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold"/>
+         <TextBlock x:Name="SmartThresholdHeading" Grid.Column="5" Text="{DynamicResource Smart.Column.Threshold}" Foreground="{DynamicResource SoftTextBrush}" FontSize="11" FontWeight="SemiBold"/>
+        </Grid>
+       </Border>
+       <ItemsControl x:Name="SmartList" MouseRightButtonUp="Table_RightClick"/>
+       <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+        <TextBlock Text="{DynamicResource Legend.Smart}" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+       </Border>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+   </ScrollViewer>
+
+   <ScrollViewer x:Name="DetailPanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+    <views:DetailView x:Name="DetailSections" Margin="0,0,10,0"/>
+   </ScrollViewer>
+
+   <!-- Always room for the scroll bar: the picture gets higher when it gets wider, with Auto the bar could appear and disappear endlessly. -->
+   <ScrollViewer x:Name="BenchmarkPanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Visible">
+    <StackPanel>
+     <UniformGrid x:Name="BenchTabs" Columns="3" Margin="0,0,-12,14">
+      <RadioButton Style="{StaticResource BenchTab}" GroupName="BenchTab" Tag="Cpu" IsChecked="True" Checked="BenchTab_Checked">
+       <StackPanel>
+        <TextBlock Text="{DynamicResource Page.Processor}" Foreground="{DynamicResource SoftTextBrush}" FontSize="12"/>
+        <TextBlock x:Name="BenchCpuTabValue" FontSize="24" FontWeight="SemiBold" Margin="0,2"/>
+        <TextBlock x:Name="BenchCpuTabDevice" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+       </StackPanel>
+      </RadioButton>
+      <RadioButton Style="{StaticResource BenchTab}" GroupName="BenchTab" Tag="Gpu" Checked="BenchTab_Checked">
+       <StackPanel>
+        <TextBlock Text="{DynamicResource Page.Graphics}" Foreground="{DynamicResource SoftTextBrush}" FontSize="12"/>
+        <TextBlock x:Name="BenchGpuTabValue" FontSize="24" FontWeight="SemiBold" Margin="0,2"/>
+        <TextBlock x:Name="BenchGpuTabDevice" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+       </StackPanel>
+      </RadioButton>
+      <RadioButton Style="{StaticResource BenchTab}" GroupName="BenchTab" Tag="Drive" Checked="BenchTab_Checked">
+       <StackPanel>
+        <TextBlock Text="{DynamicResource Page.Storage}" Foreground="{DynamicResource SoftTextBrush}" FontSize="12"/>
+        <TextBlock x:Name="BenchDriveTabValue" FontSize="24" FontWeight="SemiBold" Margin="0,2"/>
+        <TextBlock x:Name="BenchDriveTabDevice" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+       </StackPanel>
+      </RadioButton>
+     </UniformGrid>
+     <TextBlock x:Name="BenchBusy" Visibility="Collapsed" Foreground="{DynamicResource WarningBrush}" FontSize="12" Margin="0,0,0,12" TextWrapping="Wrap"/>
+     <TextBlock x:Name="BenchDebugger" Visibility="Collapsed" Text="{DynamicResource Bench.Debugger}" Foreground="{DynamicResource WarningBrush}" FontSize="12" Margin="0,0,0,12" TextWrapping="Wrap"/>
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="296"/></Grid.ColumnDefinitions>
+      <!-- The stage: what the test is working on. Always dark, because of the pictures, so its colors do not follow the theme. -->
+      <Border x:Name="BenchStage" CornerRadius="13" VerticalAlignment="Top" TextElement.Foreground="White" SizeChanged="BenchStage_SizeChanged">
+       <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1B202A" Offset="0"/><GradientStop Color="#10131A" Offset="1"/></LinearGradientBrush>
+       </Border.Background>
+       <Grid>
+        <Border CornerRadius="13">
+         <Border.Background><ImageBrush ImageSource="{Binding Source, ElementName=BenchPicture}" Stretch="UniformToFill"/></Border.Background>
+        </Border>
+        <Image x:Name="BenchPicture" Visibility="Collapsed"/>
+        <Border CornerRadius="13,13,0,0" Height="92" VerticalAlignment="Top">
+         <Border.Background><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#C0080A0E" Offset="0"/><GradientStop Color="#00080A0E" Offset="1"/></LinearGradientBrush></Border.Background>
+        </Border>
+        <Border CornerRadius="0,0,13,13" Height="150" VerticalAlignment="Bottom">
+         <Border.Background><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#00080A0E" Offset="0"/><GradientStop Color="#E0080A0E" Offset="1"/></LinearGradientBrush></Border.Background>
+        </Border>
+        <DockPanel VerticalAlignment="Top" Margin="22,18,18,0">
+         <Button x:Name="BenchCancelButton" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource ActionButton}" Content="{DynamicResource Bench.Cancel}" VerticalAlignment="Top" Margin="14,0,0,0" Click="BenchCancel_Click"/>
+         <StackPanel>
+          <TextBlock x:Name="BenchStageTitle" FontSize="15" FontWeight="SemiBold"/>
+          <TextBlock x:Name="BenchMessage" FontSize="12" Opacity="0.85" Margin="0,3,0,0" TextWrapping="Wrap"/>
+         </StackPanel>
+        </DockPanel>
+        <ItemsControl x:Name="BenchDriveTiles" Visibility="Collapsed" VerticalAlignment="Center" Margin="18,0,8,0">
+         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+         <ItemsControl.ItemTemplate>
+          <DataTemplate>
+           <Border x:Name="Tile" Background="#14FFFFFF" BorderBrush="Transparent" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,10,10">
+            <StackPanel>
+             <TextBlock Text="{Binding Label}" FontSize="11" Opacity="0.7" TextTrimming="CharacterEllipsis"/>
+             <TextBlock Text="{Binding Text}" FontSize="19" FontWeight="SemiBold" Margin="0,4,0,2"/>
+             <TextBlock Text="{Binding Change}" FontSize="10" Opacity="0.7"/>
+            </StackPanel>
+           </Border>
+           <DataTemplate.Triggers><DataTrigger Binding="{Binding IsActive}" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></DataTrigger></DataTemplate.Triggers>
+          </DataTemplate>
+         </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel x:Name="BenchBigPanel" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="22,0,0,18">
+         <TextBlock x:Name="BenchBig" FontSize="46" FontWeight="SemiBold" LineHeight="48" LineStackingStrategy="BlockLineHeight"/>
+         <TextBlock x:Name="BenchBigLabel" FontSize="12" Opacity="0.85"/>
+        </StackPanel>
+        <TextBlock x:Name="BenchLive" Visibility="Collapsed" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,22,20"/>
+        <Button x:Name="BenchStartButton" Style="{StaticResource AccentButton}" Content="{DynamicResource Bench.Start}" FontSize="14" Height="42" Padding="28,0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,20" Click="BenchStart_Click"/>
+        <ProgressBar x:Name="BenchProgress" Visibility="Collapsed" Maximum="1" Height="4" VerticalAlignment="Bottom" Margin="13,0" BorderThickness="0" Background="#40FFFFFF" Foreground="{DynamicResource AccentBrush}"/>
+       </Grid>
+      </Border>
+      <Border Grid.Column="1" Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="18" Margin="14,0,0,0">
+       <StackPanel>
+        <StackPanel x:Name="BenchModes">
+         <TextBlock Text="{DynamicResource Bench.Mode}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+          <RadioButton x:Name="BenchModeNormal" Style="{StaticResource ChoiceButton}" GroupName="BenchMode" Content="{DynamicResource Bench.Mode.Benchmark}" IsChecked="True" FontSize="12" Padding="14,6" Margin="0,0,6,0" Checked="BenchMode_Checked"/>
+          <RadioButton x:Name="BenchModeStress" Style="{StaticResource ChoiceButton}" GroupName="BenchMode" Content="{DynamicResource Bench.Mode.Stress}" FontSize="12" Padding="14,6" Margin="0" Checked="BenchMode_Checked"/>
+         </StackPanel>
+        </StackPanel>
+        <TextBlock x:Name="BenchHint" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+        <StackPanel x:Name="StressOptions" Visibility="Collapsed" Margin="0,16,0,0">
+         <TextBlock Text="{DynamicResource Bench.Duration}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+         <StackPanel Orientation="Horizontal">
+          <TextBox x:Name="StressMinutesBox" Style="{StaticResource SearchTextBox}" Width="56" Height="30" FontSize="12" MaxLength="4" AutomationProperties.Name="{DynamicResource Bench.Minutes}" TextChanged="StressMinutes_TextChanged" LostKeyboardFocus="StressMinutes_LostFocus"/>
+          <TextBlock Text="{DynamicResource Bench.Minutes}" Foreground="{DynamicResource SoftTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="8,0,14,0"/>
+          <ToggleButton x:Name="StressUnlimitedToggle" Style="{StaticResource FilterToggle}" Content="{DynamicResource Bench.Unlimited}" Margin="0" Click="StressUnlimited_Click"/>
+         </StackPanel>
+         <TextBlock Text="{DynamicResource Bench.Hint.StressResult}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel x:Name="BenchGpuDevices" Visibility="Collapsed" Margin="0,16,0,0">
+         <TextBlock Text="{DynamicResource Bench.Device}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+         <WrapPanel x:Name="GpuChoices"/>
+         <TextBlock x:Name="BenchGpuError" Foreground="{DynamicResource WarningBrush}" FontSize="11" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel x:Name="BenchDriveDevices" Visibility="Collapsed" Margin="0,16,0,0">
+         <TextBlock Text="{DynamicResource Bench.Device}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+         <StackPanel x:Name="BenchDriveChoices"/>
+         <TextBlock x:Name="BenchDriveInfo" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel x:Name="BenchValuesPanel" Margin="0,16,0,0">
+         <TextBlock x:Name="BenchValuesTitle" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
+         <ItemsControl x:Name="BenchValues"/>
+         <TextBlock x:Name="BenchInfo" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+        </StackPanel>
+       </StackPanel>
+      </Border>
+     </Grid>
+     <TextBlock Text="{DynamicResource Bench.Note}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="2,12,0,0" TextWrapping="Wrap"/>
+     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Margin="0,14,0,0">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,10">
+        <Button x:Name="BenchClearButton" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Bench.Clear}" VerticalAlignment="Top" Margin="14,0,0,0" Click="BenchClear_Click"/>
+        <StackPanel>
+         <TextBlock Text="{DynamicResource Bench.History}" FontSize="15" FontWeight="SemiBold"/>
+         <TextBlock Text="{DynamicResource Bench.HistoryHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+       </DockPanel>
+       <TextBlock x:Name="BenchHistoryEmpty" Text="{DynamicResource Bench.None}" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
+       <ItemsControl x:Name="BenchHistoryList"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+   </ScrollViewer>
+
+   <ScrollViewer x:Name="HudPanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Margin="0,0,14,0" VerticalAlignment="Top">
+      <StackPanel>
+       <Button x:Name="HudButton" Style="{StaticResource AccentButton}" HorizontalAlignment="Left" Click="HudToggle_Click"/>
+       <TextBlock Text="{DynamicResource Hud.Hint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,10,0,14" TextWrapping="Wrap"/>
+       <TextBlock Text="{DynamicResource Hud.Hotkey}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+       <WrapPanel x:Name="HotkeyChoices">
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Hotkey" Content="{DynamicResource Hotkey.CtrlShiftH}" Tag="CtrlShiftH" Margin="0,0,8,8" Checked="Hotkey_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Hotkey" Content="{DynamicResource Hotkey.CtrlAltH}" Tag="CtrlAltH" Margin="0,0,8,8" Checked="Hotkey_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Hotkey" Content="{DynamicResource Hotkey.F8}" Tag="F8" Margin="0,0,8,8" Checked="Hotkey_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Hotkey" Content="{DynamicResource Hotkey.F10}" Tag="F10" Margin="0,0,8,8" Checked="Hotkey_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Hotkey" Content="{DynamicResource Hotkey.None}" Tag="None" Margin="0,0,8,8" Checked="Hotkey_Checked"/>
+       </WrapPanel>
+       <TextBlock x:Name="HotkeyWarning" Visibility="Collapsed" Text="{DynamicResource Hud.HotkeyTaken}" Foreground="{DynamicResource ErrorBrush}" FontSize="11" TextWrapping="Wrap"/>
+       <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,16"/>
+       <TextBlock Text="{DynamicResource Hud.Position}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
+       <TextBlock Text="{DynamicResource Hud.PositionHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
+       <DockPanel>
+        <Border DockPanel.Dock="Left" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource StrongLineBrush}" BorderThickness="1" CornerRadius="7" Padding="3" Width="150" Height="90">
+         <UniformGrid x:Name="AnchorChoices" Rows="3" Columns="3">
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="TopLeft" AutomationProperties.Name="TopLeft" Checked="Anchor_Checked"/>
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="TopCenter" AutomationProperties.Name="TopCenter" Checked="Anchor_Checked"/>
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="TopRight" AutomationProperties.Name="TopRight" Checked="Anchor_Checked"/>
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="MiddleLeft" AutomationProperties.Name="MiddleLeft" Checked="Anchor_Checked"/>
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="MiddleCenter" AutomationProperties.Name="MiddleCenter" Checked="Anchor_Checked"/>
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="MiddleRight" AutomationProperties.Name="MiddleRight" Checked="Anchor_Checked"/>
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="BottomLeft" AutomationProperties.Name="BottomLeft" Checked="Anchor_Checked"/>
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="BottomCenter" AutomationProperties.Name="BottomCenter" Checked="Anchor_Checked"/>
+          <RadioButton Style="{StaticResource AnchorButton}" Tag="BottomRight" AutomationProperties.Name="BottomRight" Checked="Anchor_Checked"/>
+         </UniformGrid>
+        </Border>
+        <StackPanel Margin="14,0,0,0">
+         <WrapPanel x:Name="MonitorChoices"/>
+         <ToggleButton x:Name="HudMoveToggle" Style="{StaticResource FilterToggle}" Content="{DynamicResource Hud.Move}" HorizontalAlignment="Left" Click="HudMove_Click"/>
+        </StackPanel>
+       </DockPanel>
+       <DockPanel Margin="0,10,0,0">
+        <TextBlock Text="{DynamicResource Hud.Margin}" FontSize="12" Width="150" VerticalAlignment="Center"/>
+        <TextBlock x:Name="HudMarginText" DockPanel.Dock="Right" FontSize="12" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
+        <Slider x:Name="HudMarginSlider" Style="{StaticResource FlatSlider}" Minimum="0" Maximum="200" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10" AutomationProperties.Name="{DynamicResource Hud.Margin}" ValueChanged="HudSlider_ValueChanged"/>
+       </DockPanel>
+       <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,16"/>
+       <TextBlock Text="{DynamicResource Hud.Look}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+       <WrapPanel x:Name="HudLayoutChoices">
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="HudLayout" Content="{DynamicResource Hud.Vertical}" Tag="Vertical" Margin="0,0,8,8" Checked="HudLayout_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="HudLayout" Content="{DynamicResource Hud.Horizontal}" Tag="Horizontal" Margin="0,0,8,8" Checked="HudLayout_Checked"/>
+       </WrapPanel>
+       <DockPanel Margin="0,4,0,0">
+        <TextBlock Text="{DynamicResource Hud.Size}" FontSize="12" Width="150" VerticalAlignment="Center"/>
+        <TextBlock x:Name="HudSizeText" DockPanel.Dock="Right" FontSize="12" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
+        <Slider x:Name="HudSizeSlider" Style="{StaticResource FlatSlider}" Minimum="70" Maximum="250" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10" AutomationProperties.Name="{DynamicResource Hud.Size}" ValueChanged="HudSlider_ValueChanged"/>
+       </DockPanel>
+       <DockPanel Margin="0,4,0,0">
+        <TextBlock Text="{DynamicResource Hud.Background}" FontSize="12" Width="150" VerticalAlignment="Center"/>
+        <TextBlock x:Name="HudOpacityText" DockPanel.Dock="Right" FontSize="12" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
+        <Slider x:Name="HudOpacitySlider" Style="{StaticResource FlatSlider}" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10" AutomationProperties.Name="{DynamicResource Hud.Background}" ValueChanged="HudSlider_ValueChanged"/>
+       </DockPanel>
+       <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,16"/>
+       <TextBlock Text="{DynamicResource Hud.Colors}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
+       <TextBlock Text="{DynamicResource Hud.ColorsHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
+       <WrapPanel x:Name="HudPalettes"/>
+       <StackPanel x:Name="HudColorRows" Margin="0,4,0,0"/>
+       <WrapPanel Margin="0,12,0,0">
+        <ToggleButton x:Name="HudHeatTemperatureToggle" Style="{StaticResource FilterToggle}" Content="{DynamicResource Heat.Temperatures}" Margin="0,0,8,8" Click="HudHeat_Click"/>
+        <ToggleButton x:Name="HudHeatLoadToggle" Style="{StaticResource FilterToggle}" Content="{DynamicResource Heat.Loads}" Margin="0,0,8,8" Click="HudHeat_Click"/>
+       </WrapPanel>
+       <TextBlock Text="{DynamicResource Heat.HudHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+       <ToggleButton x:Name="HudOutlineToggle" Style="{StaticResource FilterToggle}" Content="{DynamicResource Hud.Outline}" HorizontalAlignment="Left" Margin="0,10,0,4" Click="HudOutline_Click"/>
+       <TextBlock Text="{DynamicResource Hud.OutlineHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+      </StackPanel>
+     </Border>
+     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Grid.Column="1" VerticalAlignment="Top">
+      <StackPanel>
+       <TextBlock Text="{DynamicResource Hud.Content}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
+       <TextBlock Text="{DynamicResource Hud.ContentHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
+       <ItemsControl x:Name="HudItemList" MouseMove="HudItemList_MouseMove" MouseLeftButtonUp="HudItemList_MouseUp" LostMouseCapture="HudItemList_LostMouseCapture"/>
+       <WrapPanel x:Name="HudAddButtons" Margin="0,6,0,0"/>
+       <!-- Only while FPS or latency are in the HUD but cannot be measured. -->
+       <Border x:Name="GameNotice" Visibility="Collapsed" Background="{DynamicResource SubtleBrush}" CornerRadius="9" Padding="13,10" Margin="0,8,0,0">
+        <DockPanel>
+         <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Game.OpenSettings}" Margin="12,0,0,0" Click="OpenDriverSettings_Click"/>
+         <TextBlock x:Name="GameNoticeText" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        </DockPanel>
+       </Border>
+       <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,16"/>
+       <TextBlock Text="{DynamicResource Hud.Oled}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
+       <TextBlock Text="{DynamicResource Hud.OledHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
+       <WrapPanel x:Name="OledChoices">
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Oled" Content="{DynamicResource Oled.Off}" Tag="Off" Margin="0,0,8,8" Checked="Oled_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Oled" Content="{DynamicResource Oled.Normal}" Tag="Normal" Margin="0,0,8,8" Checked="Oled_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Oled" Content="{DynamicResource Oled.Strong}" Tag="Strong" Margin="0,0,8,8" Checked="Oled_Checked"/>
+       </WrapPanel>
+       <ToggleButton x:Name="OnlyFullscreenToggle" Style="{StaticResource FilterToggle}" Content="{DynamicResource Hud.OnlyFullscreen}" HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnlyFullscreen_Click"/>
+      </StackPanel>
+     </Border>
+    </Grid>
+   </ScrollViewer>
+
+   <Grid x:Name="GamesPanel" Grid.Row="3" Visibility="Collapsed">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20,16" Margin="0,0,0,14">
+     <StackPanel>
+      <DockPanel>
+       <Button x:Name="GameButton" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" MinWidth="130" Margin="20,0,0,0" VerticalAlignment="Center" Click="Game_Click"/>
+       <Ellipse x:Name="GameStateDot" Width="9" Height="9" Margin="1,6,11,0" VerticalAlignment="Top"/>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="GameStateTitle" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="GameStateHint" Style="{StaticResource SettingHint}"/>
+       </StackPanel>
+      </DockPanel>
+      <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,14"/>
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <DockPanel>
+        <ToggleButton x:Name="ReportAutomaticToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Report.Automatic}" Click="ReportOptions_Click"/>
+        <StackPanel><TextBlock Text="{DynamicResource Report.Automatic}" Style="{StaticResource SettingTitle}"/><TextBlock Text="{DynamicResource Report.AutomaticHint}" Style="{StaticResource SettingHint}"/></StackPanel>
+       </DockPanel>
+       <DockPanel Grid.Column="2">
+        <ToggleButton x:Name="ReportPopupToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Report.Popup}" Click="ReportOptions_Click"/>
+        <StackPanel><TextBlock Text="{DynamicResource Report.Popup}" Style="{StaticResource SettingTitle}"/><TextBlock Text="{DynamicResource Report.PopupHint}" Style="{StaticResource SettingHint}"/></StackPanel>
+       </DockPanel>
+      </Grid>
+      <DockPanel x:Name="GamesMissing" Visibility="Collapsed" Margin="0,14,0,0">
+       <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Game.OpenSettings}" Margin="20,0,0,0" Click="OpenDriverSettings_Click"/>
+       <TextBlock Text="{DynamicResource Report.NeedsPresentMon}" Foreground="{DynamicResource WarningBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+      </DockPanel>
+     </StackPanel>
+    </Border>
+    <TextBlock x:Name="ReportsEmpty" Grid.Row="1" Text="{DynamicResource Report.Empty}" Foreground="{DynamicResource MutedBrush}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    <Grid x:Name="ReportsArea" Grid.Row="1">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="216"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="8">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="ReportList"/></ScrollViewer>
+     </Border>
+     <Grid Grid.Column="2">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <DockPanel Margin="2,0,0,12">
+       <Button x:Name="ReportDelete" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Margin="8,0,0,0" Click="ReportDelete_Click"/>
+       <Button x:Name="ReportCopy" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Margin="16,0,0,0" Click="ReportCopy_Click"/>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="ReportTitle" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="ReportDate" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+       </StackPanel>
+      </DockPanel>
+      <ScrollViewer x:Name="ReportScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"><views:ReportView x:Name="ReportContent" Margin="0,0,8,0"/></ScrollViewer>
+     </Grid>
+    </Grid>
+   </Grid>
+
+   <ScrollViewer x:Name="AlertsPanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="1.7*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Margin="0,0,14,0" VerticalAlignment="Top">
+      <StackPanel>
+       <TextBlock Text="{DynamicResource Alert.Rules}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
+       <TextBlock Text="{DynamicResource Alert.RulesHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
+       <ItemsControl x:Name="AlertRuleList"/>
+       <WrapPanel x:Name="AlertAddButtons" Margin="0,6,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Grid.Column="1" VerticalAlignment="Top">
+      <StackPanel>
+       <TextBlock Text="{DynamicResource Alert.How}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
+       <TextBlock Text="{DynamicResource Alert.HowHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
+       <WrapPanel>
+        <ToggleButton x:Name="AlertPopupToggle" Style="{StaticResource FilterToggle}" Content="{DynamicResource Alert.PopupChoice}" Click="AlertOptions_Click"/>
+        <ToggleButton x:Name="AlertSoundToggle" Style="{StaticResource FilterToggle}" Content="{DynamicResource Alert.Sound}" Click="AlertOptions_Click"/>
+       </WrapPanel>
+       <Button Style="{StaticResource ActionButton}" Content="{DynamicResource Alert.Test}" HorizontalAlignment="Left" Margin="0,4,0,0" Click="AlertTest_Click"/>
+       <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,16"/>
+       <TextBlock Text="{DynamicResource Alert.Hold}" FontSize="12" Margin="0,0,0,10" TextWrapping="Wrap"/>
+       <WrapPanel x:Name="AlertHoldChoices">
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="AlertHold" Content="{DynamicResource Alert.Now}" Tag="0" Margin="0,0,8,8" Checked="AlertHold_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="AlertHold" Content="5 s" Tag="5" Margin="0,0,8,8" Checked="AlertHold_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="AlertHold" Content="15 s" Tag="15" Margin="0,0,8,8" Checked="AlertHold_Checked"/>
+        <RadioButton Style="{StaticResource ChoiceButton}" GroupName="AlertHold" Content="60 s" Tag="60" Margin="0,0,8,8" Checked="AlertHold_Checked"/>
+       </WrapPanel>
+       <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,16"/>
+       <TextBlock Text="{DynamicResource Alert.History}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+       <TextBlock x:Name="AlertHistoryText" FontSize="12" Foreground="{DynamicResource SoftTextBrush}" TextWrapping="Wrap" LineHeight="20"/>
+      </StackPanel>
+     </Border>
+    </Grid>
+   </ScrollViewer>
+
+   <!-- Settings: areas on the left, one card per topic on the right. The Tag of an area is the Tag of its StackPanel. -->
+   <Grid x:Name="SettingsPanel" Grid.Row="3" Visibility="Collapsed">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition Width="*" MaxWidth="980"/></Grid.ColumnDefinitions>
+    <StackPanel x:Name="SettingsTabs" Margin="0,0,18,0">
+     <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Look" Checked="SettingsTab_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE771;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Look}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Colors" Checked="SettingsTab_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE790;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Colors}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="General" Checked="SettingsTab_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.General}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Start" Checked="SettingsTab_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7E8;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Start}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Drivers" Checked="SettingsTab_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Drivers}"/>
+       <Ellipse x:Name="DriversMark" Width="7" Height="7" Margin="9,2,0,0" Fill="{DynamicResource WarningBrush}" VerticalAlignment="Center" Visibility="Collapsed"/>
+      </StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Data" Checked="SettingsTab_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Data}"/></StackPanel>
+     </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Info" Checked="SettingsTab_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Info}"/></StackPanel>
+     </RadioButton>
+    </StackPanel>
+
+    <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+     <Grid x:Name="SettingsPages" Margin="0,0,4,0">
+
+      <StackPanel Tag="Look">
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Theme}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.ThemeHint}"/>
+         <!-- One block per group, filled in MainWindow.Settings.vb. -->
+         <StackPanel x:Name="ThemeChoices"/>
+         <DockPanel x:Name="CustomThemeRow" Margin="0,12,0,0">
+          <TextBox x:Name="CustomThemeCode" Width="100" Height="34" MaxLength="7" Style="{StaticResource SearchTextBox}" AutomationProperties.Name="{DynamicResource Theme.Custom}" TextChanged="CustomTheme_TextChanged"/>
+          <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.CustomThemeHint}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+         </DockPanel>
+         <Border Style="{StaticResource SettingLine}"/>
+         <DockPanel>
+          <ToggleButton x:Name="FollowWindowsToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.FollowWindows}" Click="FollowWindows_Click"/>
+          <StackPanel><TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.FollowWindows}"/><TextBlock x:Name="FollowWindowsText" Style="{StaticResource SettingHint}"/></StackPanel>
+         </DockPanel>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Accent}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.AccentHint}"/>
+         <StackPanel x:Name="AccentChoices" Orientation="Horizontal" Margin="0,12,0,0">
+          <RadioButton Style="{StaticResource ColorSwatch}" Tag="#FF8A3D" Background="#FF8A3D" AutomationProperties.Name="Orange" ToolTip="#FF8A3D" Checked="Swatch_Checked"/>
+          <RadioButton Style="{StaticResource ColorSwatch}" Tag="#FFC145" Background="#FFC145" AutomationProperties.Name="Yellow" ToolTip="#FFC145" Checked="Swatch_Checked"/>
+          <RadioButton Style="{StaticResource ColorSwatch}" Tag="#FF5C5C" Background="#FF5C5C" AutomationProperties.Name="Red" ToolTip="#FF5C5C" Checked="Swatch_Checked"/>
+          <RadioButton Style="{StaticResource ColorSwatch}" Tag="#FF6FAE" Background="#FF6FAE" AutomationProperties.Name="Pink" ToolTip="#FF6FAE" Checked="Swatch_Checked"/>
+          <RadioButton Style="{StaticResource ColorSwatch}" Tag="#A98BFF" Background="#A98BFF" AutomationProperties.Name="Purple" ToolTip="#A98BFF" Checked="Swatch_Checked"/>
+          <RadioButton Style="{StaticResource ColorSwatch}" Tag="#5AA9FF" Background="#5AA9FF" AutomationProperties.Name="Blue" ToolTip="#5AA9FF" Checked="Swatch_Checked"/>
+          <RadioButton Style="{StaticResource ColorSwatch}" Tag="#3CCFCF" Background="#3CCFCF" AutomationProperties.Name="Teal" ToolTip="#3CCFCF" Checked="Swatch_Checked"/>
+          <RadioButton Style="{StaticResource ColorSwatch}" Tag="#6FD08C" Background="#6FD08C" AutomationProperties.Name="Green" ToolTip="#6FD08C" Checked="Swatch_Checked"/>
+          <TextBox x:Name="AccentCode" Width="100" Height="34" MaxLength="7" Margin="10,0,0,0" Style="{StaticResource SearchTextBox}" AutomationProperties.Name="{DynamicResource Set.Accent}" TextChanged="AccentCode_TextChanged"/>
+         </StackPanel>
+        </StackPanel>
+       </Border>
+      </StackPanel>
+
+      <StackPanel Tag="Colors">
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.CardColors}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.CardColorsHint}"/>
+         <WrapPanel x:Name="CardColorChoices" Margin="0,12,0,0">
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="CardColors" Content="{DynamicResource CardColors.Theme}" Tag="Theme" Checked="CardColor_Checked"/>
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="CardColors" Content="{DynamicResource CardColors.Vendor}" Tag="Vendor" Checked="CardColor_Checked"/>
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="CardColors" Content="{DynamicResource CardColors.Custom}" Tag="Custom" Checked="CardColor_Checked"/>
+         </WrapPanel>
+         <WrapPanel x:Name="CardColorRows" Margin="0,10,0,0"/>
+         <DockPanel x:Name="CardMakerRow" Margin="0,16,0,0">
+          <ToggleButton x:Name="CardMakerToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.CardMaker}" Click="CardMaker_Click"/>
+          <StackPanel><TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.CardMaker}"/><TextBlock x:Name="CardMakerText" Style="{StaticResource SettingHint}" Text="{DynamicResource Set.CardMakerHint}"/></StackPanel>
+         </DockPanel>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Heat}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.HeatHint}"/>
+         <DockPanel Margin="0,16,0,0">
+          <ToggleButton x:Name="HeatTemperatureToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Heat.Temperatures}" Click="HeatToggle_Click"/>
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Heat.Temperatures}"/>
+         </DockPanel>
+         <DockPanel Margin="0,12,0,0">
+          <ToggleButton x:Name="HeatLoadToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Heat.Loads}" Click="HeatToggle_Click"/>
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Heat.Loads}"/>
+         </DockPanel>
+         <Border Style="{StaticResource SettingLine}"/>
+         <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.HeatScale}"/>
+         <WrapPanel x:Name="HeatScaleChoices" Margin="0,10,0,0"/>
+         <DockPanel Margin="0,8,0,0">
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Heat.StartsAt}" Width="170"/>
+          <TextBlock x:Name="HeatStartText" DockPanel.Dock="Right" Style="{StaticResource SettingTitle}" Width="56" TextAlignment="Right"/>
+          <Slider x:Name="HeatStartSlider" Style="{StaticResource FlatSlider}" Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10" AutomationProperties.Name="{DynamicResource Heat.StartsAt}" ValueChanged="HeatSlider_ValueChanged"/>
+         </DockPanel>
+         <DockPanel Margin="0,6,0,0">
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Heat.RedAt}" Width="170"/>
+          <TextBlock x:Name="HeatRedText" DockPanel.Dock="Right" Style="{StaticResource SettingTitle}" Width="56" TextAlignment="Right"/>
+          <Slider x:Name="HeatRedSlider" Style="{StaticResource FlatSlider}" Minimum="25" Maximum="110" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10" AutomationProperties.Name="{DynamicResource Heat.RedAt}" ValueChanged="HeatSlider_ValueChanged"/>
+         </DockPanel>
+        </StackPanel>
+       </Border>
+      </StackPanel>
+
+      <StackPanel Tag="General">
+       <Border Style="{StaticResource SettingCard}">
+        <DockPanel>
+         <StackPanel x:Name="LanguageChoices" DockPanel.Dock="Right" Style="{StaticResource SettingChoices}">
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Language" Content="Deutsch" Tag="de" Checked="Language_Checked"/>
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Language" Content="English" Tag="en" Checked="Language_Checked"/>
+         </StackPanel>
+         <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Language}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.LanguageHint}"/></StackPanel>
+        </DockPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.StartPage}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.StartPageHint}"/>
+         <WrapPanel x:Name="StartPageChoices" Margin="0,12,0,0">
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="StartPage" Content="{DynamicResource Page.Dashboard}" Tag="Dashboard" Checked="StartPage_Checked"/>
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="StartPage" Content="{DynamicResource Page.Favorites}" Tag="Favorites" Checked="StartPage_Checked"/>
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="StartPage" Content="{DynamicResource Page.AllSensors}" Tag="AllSensors" Checked="StartPage_Checked"/>
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="StartPage" Content="{DynamicResource Set.StartPageLast}" Tag="Last" Checked="StartPage_Checked"/>
+         </WrapPanel>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <DockPanel>
+          <StackPanel x:Name="IntervalChoices" DockPanel.Dock="Right" Style="{StaticResource SettingChoices}">
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Interval" Content="500 ms" Tag="500" Checked="Interval_Checked"/>
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Interval" Content="1 s" Tag="1000" Checked="Interval_Checked"/>
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Interval" Content="2 s" Tag="2000" Checked="Interval_Checked"/>
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Interval" Content="5 s" Tag="5000" Checked="Interval_Checked"/>
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Interval}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.IntervalHint}"/></StackPanel>
+         </DockPanel>
+         <Border Style="{StaticResource SettingLine}"/>
+         <DockPanel>
+          <StackPanel x:Name="GraphChoices" DockPanel.Dock="Right" Style="{StaticResource SettingChoices}">
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="GraphMinutes" Content="1 min" Tag="1" Checked="GraphMinutes_Checked"/>
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="GraphMinutes" Content="2 min" Tag="2" Checked="GraphMinutes_Checked"/>
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="GraphMinutes" Content="5 min" Tag="5" Checked="GraphMinutes_Checked"/>
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Graphs}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.GraphsHint}"/></StackPanel>
+         </DockPanel>
+        </StackPanel>
+       </Border>
+      </StackPanel>
+
+      <StackPanel Tag="Start">
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.WithWindows}"/>
+         <DockPanel Margin="0,14,0,0">
+          <ToggleButton x:Name="AutostartToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.Autostart}" IsEnabled="False" Click="Autostart_Click"/>
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.Autostart}"/>
+         </DockPanel>
+         <TextBlock x:Name="AutostartError" Visibility="Collapsed" Foreground="{DynamicResource ErrorBrush}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+         <DockPanel Margin="0,12,0,0">
+          <ToggleButton x:Name="AutostartInTrayToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.AutostartInTray}" Click="TrayOptions_Click"/>
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.AutostartInTray}"/>
+         </DockPanel>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Tray}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.StartHint}"/>
+         <DockPanel Margin="0,16,0,0">
+          <ToggleButton x:Name="MinimizeToTrayToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.MinimizeToTray}" Click="TrayOptions_Click"/>
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.MinimizeToTray}"/>
+         </DockPanel>
+         <DockPanel Margin="0,12,0,0">
+          <ToggleButton x:Name="CloseToTrayToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.CloseToTray}" Click="TrayOptions_Click"/>
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.CloseToTray}"/>
+         </DockPanel>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Window}"/>
+         <DockPanel Margin="0,14,0,0">
+          <ToggleButton x:Name="RememberWindowToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.RememberWindow}" Click="WindowOptions_Click"/>
+          <StackPanel><TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.RememberWindow}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.RememberWindowHint}"/></StackPanel>
+         </DockPanel>
+         <DockPanel Margin="0,12,0,0">
+          <ToggleButton x:Name="AlwaysOnTopToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.AlwaysOnTop}" Click="WindowOptions_Click"/>
+          <StackPanel><TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.AlwaysOnTop}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.AlwaysOnTopHint}"/></StackPanel>
+         </DockPanel>
+        </StackPanel>
+       </Border>
+      </StackPanel>
+
+      <StackPanel Tag="Drivers">
+       <DockPanel Margin="2,0,0,14">
+        <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Set.CheckAgain}" Margin="16,0,0,0" Click="CheckDrivers_Click"/>
+        <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.DriversHint}" VerticalAlignment="Center" Margin="0"/>
+       </DockPanel>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <StackPanel Orientation="Horizontal">
+          <TextBlock Style="{StaticResource SettingHeading}" Text="PawnIO"/>
+          <TextBlock x:Name="DriverVersion" Style="{StaticResource SettingVersion}"/>
+         </StackPanel>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.DriverPurpose}"/>
+         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+          <Ellipse x:Name="DriverDot" Width="9" Height="9" Margin="0,1,9,0" VerticalAlignment="Center"/>
+          <TextBlock x:Name="DriverText" FontSize="13"/>
+         </StackPanel>
+         <StackPanel x:Name="DriverHelp" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Driver.Hint}" Margin="0,8,0,0"/>
+          <Button Style="{StaticResource AccentButton}" Content="{DynamicResource Driver.Get}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="GetDriver_Click"/>
+         </StackPanel>
+         <StackPanel x:Name="DriverRestart" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Driver.RestartHint}" Margin="0,8,0,0"/>
+          <Button Style="{StaticResource AccentButton}" Content="{DynamicResource Driver.Restart}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="Restart_Click"/>
+         </StackPanel>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <StackPanel Orientation="Horizontal">
+          <TextBlock Style="{StaticResource SettingHeading}" Text="PresentMon"/>
+          <TextBlock x:Name="GameVersion" Style="{StaticResource SettingVersion}"/>
+         </StackPanel>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Game.Hint}"/>
+         <DockPanel Margin="0,12,0,0">
+          <Ellipse x:Name="GameDot" Width="9" Height="9" Margin="0,5,9,0" VerticalAlignment="Top"/>
+          <TextBlock x:Name="GameStatus" FontSize="13" TextWrapping="Wrap"/>
+         </DockPanel>
+         <Button x:Name="GameInstall" Visibility="Collapsed" Style="{StaticResource AccentButton}" Content="{DynamicResource Game.Install}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="GameInstall_Click"/>
+        </StackPanel>
+       </Border>
+      </StackPanel>
+
+      <StackPanel Tag="Data">
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Backup}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.BackupHint}"/>
+         <WrapPanel Margin="0,12,0,0">
+          <Button Style="{StaticResource ActionButton}" Content="{DynamicResource Set.BackupSave}" Margin="0,0,8,0" Click="BackupSave_Click"/>
+          <Button Style="{StaticResource ActionButton}" Content="{DynamicResource Set.BackupLoad}" Click="BackupLoad_Click"/>
+         </WrapPanel>
+         <TextBlock x:Name="BackupText" Visibility="Collapsed" Foreground="{DynamicResource SoftTextBrush}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Folders}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.FoldersHint}"/>
+         <WrapPanel Margin="0,12,0,0">
+          <Button Style="{StaticResource ActionButton}" Content="{DynamicResource Set.FolderData}" Margin="0,0,8,0" Click="InfoFolder_Click"/>
+          <Button Style="{StaticResource ActionButton}" Content="{DynamicResource Set.FolderLogs}" Click="LogFolder_Click"/>
+         </WrapPanel>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <DockPanel>
+         <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Set.Reset}" Margin="20,0,0,0" Click="ResetSettings_Click"/>
+         <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.ResetTitle}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.ResetHint}"/></StackPanel>
+        </DockPanel>
+       </Border>
+      </StackPanel>
+
+      <StackPanel Tag="Info">
+       <Border Style="{StaticResource SettingCard}">
+        <DockPanel>
+         <Viewbox DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,16,0"><Canvas Width="256" Height="256">
+          <Path Data="M128 24 L232 128 L128 232 L24 128 Z" Stroke="{DynamicResource AccentBrush}" StrokeThickness="24" StrokeLineJoin="Round"/>
+          <Path Data="M80 128 H105 L120 92 L139 166 L153 128 H176" Stroke="{DynamicResource TextBrush}" StrokeThickness="16" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+         </Canvas></Viewbox>
+         <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="PCPeek" FontSize="19" FontWeight="SemiBold"/>
+          <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+           <TextBlock x:Name="InfoVersion" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+           <TextBlock x:Name="InfoBuilt" Style="{StaticResource SettingVersion}"/>
+          </StackPanel>
+         </StackPanel>
+        </DockPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <DockPanel Margin="0,0,0,8">
+          <Button x:Name="InfoCopyButton" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" ToolTip="{DynamicResource Info.CopyHint}" Click="InfoCopy_Click"/>
+          <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Info.Computer}" VerticalAlignment="Center"/>
+         </DockPanel>
+         <StackPanel x:Name="InfoFacts"/>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Info.Software}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Info.SoftwareHint}" Margin="0,3,0,12"/>
+         <StackPanel x:Name="InfoSoftware"/>
+        </StackPanel>
+       </Border>
+      </StackPanel>
+
+     </Grid>
+    </ScrollViewer>
+   </Grid>
+  </Grid>
+ </Grid>
+</Window>
