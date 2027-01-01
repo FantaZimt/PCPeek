@@ -415,6 +415,7 @@
     <DockPanel>
      <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" x:Name="UpdateNoticeLater" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateLater_Click"/>
      <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" x:Name="UpdateNoticeButton" VerticalAlignment="Center" Margin="16,0,0,0" Click="UpdateDownload_Click"/>
+     <TextBlock x:Name="UpdateNoticeSymbol" Visibility="Collapsed" Text="&#xE7BA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="24" Foreground="{DynamicResource ErrorBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
      <StackPanel VerticalAlignment="Center">
       <TextBlock x:Name="UpdateNoticeTitle" FontSize="13" FontWeight="SemiBold"/>
       <TextBlock x:Name="UpdateNoticeText" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>

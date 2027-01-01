@@ -68,7 +68,7 @@ Partial Class MainWindow
         Dim parts = {("CPU", _snapshot.Find("auto:cpu.temperature")), ("GPU", _snapshot.Find("auto:gpu.temperature"))}.
             Where(Function(part) part.Item2 IsNot Nothing).
             Select(Function(part) $"{part.Item1}: {SensorPicker.Text(part.Item2)}")
-        Dim news = If(_updateState = UpdateState.Available, {Strings.T("Update.Short", _latestVersion)}, Array.Empty(Of String)())
+        Dim news = If(_updateState = UpdateState.Available, {DescribeUpdate()}, Array.Empty(Of String)())
         _tray?.SetTip(String.Join(vbLf, {"PCPeek"}.Concat(news).Concat(parts)))
     End Sub
 
@@ -81,7 +81,7 @@ Partial Class MainWindow
     Private Function CreateTrayMenu() As ContextMenu
         Dim menu As New ContextMenu() With {.Style = DirectCast(FindResource("TrayMenu"), Style)}
         AddTrayItem(menu, Strings.T("Tray.Open"), AddressOf ShowFromTray).FontWeight = FontWeights.SemiBold
-        If _updateState = UpdateState.Available Then AddTrayItem(menu, Strings.T("Update.Show", _latestVersion), AddressOf OpenUpdate)
+        If _updateState = UpdateState.Available Then AddTrayItem(menu, If(_updateProblem = UpdateProblem.Untrusted, DescribeUpdate(), Strings.T("Update.Show", _latestVersion)), AddressOf OpenUpdate)
         menu.Items.Add(CreateTraySeparator())
         AddTrayItem(menu, Strings.T(If(_settings.Hud.IsEnabled, "Hud.Hide", "Hud.Show")), Sub() ShowHud(Not _settings.Hud.IsEnabled))
         If _settings.ShowsRecording Then AddTrayItem(menu, Strings.T(If(_logger.IsRunning, "Log.Stop", "Log.Start")), AddressOf ToggleLogFromTray)

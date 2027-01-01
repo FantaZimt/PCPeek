@@ -57,7 +57,8 @@ Partial Class MainWindow
         Dim isLoading = _loading IsNot Nothing
         Dim isAvailable = _updateState = UpdateState.Available
         ' Nobody should be sent to a file that did not pass the check.
-        Dim isOffered = isAvailable AndAlso Not isLoading AndAlso _updateProblem <> UpdateProblem.Untrusted
+        Dim isUntrusted = _updateProblem = UpdateProblem.Untrusted
+        Dim isOffered = isAvailable AndAlso Not isLoading AndAlso Not isUntrusted
         Dim progress = DescribeProgress()
         UpdateText.Text = If(progress <> "", progress, Strings.T("Update." & _updateState.ToString(), If(_latestVersion?.ToString(), ""), AboutInfo.AppVersion))
         UpdateButton.IsEnabled = _updateState <> UpdateState.Checking AndAlso Not isLoading
@@ -68,16 +69,35 @@ Partial Class MainWindow
         UpdateDownload.Visibility = VisibleIf(isOffered)
         UpdateNoticeButton.Content = action
         UpdateNoticeButton.Visibility = VisibleIf(isOffered)
-        UpdateNoticeLater.Content = Strings.T(If(isLoading, "Update.Cancel", "Update.Later"))
+        UpdateNoticeLater.Content = Strings.T(If(isLoading, "Update.Cancel", If(isUntrusted, "Update.Understood", "Update.Later")))
         UpdateCancel.Visibility = VisibleIf(isLoading)
         SidebarUpdate.Visibility = VisibleIf(isAvailable)
         If isAvailable Then
-            SidebarUpdateText.Text = Strings.T("Update.Short", _latestVersion)
-            UpdateNoticeTitle.Text = Strings.T("Update.New", _latestVersion)
+            SidebarUpdateText.Text = DescribeUpdate()
+            UpdateNoticeTitle.Text = Strings.T(If(isUntrusted, "Update.Warning", "Update.New"), _latestVersion)
             UpdateNoticeText.Text = If(progress <> "", progress, Strings.T("Update.Notice", AboutInfo.AppVersion))
         End If
+        ShowUpdateWarning(isUntrusted)
         ShowUpdateNotice()
     End Sub
+
+    ''' <summary>A wrong signature must not look like an ordinary message.</summary>
+    Private Sub ShowUpdateWarning(isUntrusted As Boolean)
+        Dim strong = If(isUntrusted, "ErrorBrush", "AccentBrush")
+        UpdateNotice.SetResourceReference(Border.BorderBrushProperty, strong)
+        UpdateNotice.BorderThickness = New Thickness(If(isUntrusted, 2, 1))
+        UpdateNoticeSymbol.Visibility = VisibleIf(isUntrusted)
+        UpdateNoticeTitle.SetResourceReference(TextBlock.ForegroundProperty, If(isUntrusted, "ErrorBrush", "TextBrush"))
+        UpdateNoticeText.SetResourceReference(TextBlock.ForegroundProperty, If(isUntrusted, "TextBrush", "MutedBrush"))
+        SidebarUpdateText.SetResourceReference(TextBlock.ForegroundProperty, strong)
+        UpdateText.SetResourceReference(TextBlock.ForegroundProperty, If(isUntrusted, "ErrorBrush", "MutedBrush"))
+        UpdateText.FontWeight = If(isUntrusted, FontWeights.SemiBold, FontWeights.Normal)
+    End Sub
+
+    ''' <summary>The short line for the sidebar and the symbol next to the clock.</summary>
+    Private Function DescribeUpdate() As String
+        Return Strings.T(If(_updateProblem = UpdateProblem.Untrusted, "Update.ShortWarning", "Update.Short"), _latestVersion)
+    End Function
 
     Private Function DescribeProgress() As String
         If _installer IsNot Nothing Then Return Strings.T("Update.Restart")
@@ -105,6 +125,8 @@ Partial Class MainWindow
             Catch ex As UpdateException
                 Debug.WriteLine($"Update: {ex.Problem} {ex.Message}")
                 _updateProblem = ex.Problem
+                ' The warning appears even if the notice was put off before.
+                If ex.Problem = UpdateProblem.Untrusted Then _isUpdatePostponed = False
             Catch ex As OperationCanceledException
                 ' The user has changed their mind.
             End Try
@@ -129,6 +151,7 @@ Partial Class MainWindow
             .Title = Strings.T(If(isUpdated, "Update.Done", "Update.Undone")),
             .Detail = Strings.T(If(isUpdated, "Update.DoneHint", "Update.UndoneHint"), AboutInfo.AppVersion)})
     End Sub
+
     ''' <summary>The settings have their own line about updates, so the notice is not needed there.</summary>
     Private Sub ShowUpdateNotice()
         UpdateNotice.Visibility = VisibleIf(_updateState = UpdateState.Available AndAlso Not _isUpdatePostponed AndAlso _query.Page <> "Settings")
