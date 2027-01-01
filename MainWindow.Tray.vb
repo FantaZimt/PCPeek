@@ -16,6 +16,7 @@ Partial Class MainWindow
         If Not (isAutostart AndAlso _settings.AutostartInTray) Then Show()
         ShowDriverState()
         CheckAutostart()
+        Dim updates = CheckAfterStartAsync(UpdateDelays, Function() UpdateChecker.GetLatestAsync())
         Await MonitorAsync()
     End Sub
 
@@ -67,22 +68,28 @@ Partial Class MainWindow
         Dim parts = {("CPU", _snapshot.Find("auto:cpu.temperature")), ("GPU", _snapshot.Find("auto:gpu.temperature"))}.
             Where(Function(part) part.Item2 IsNot Nothing).
             Select(Function(part) $"{part.Item1}: {SensorPicker.Text(part.Item2)}")
-        _tray?.SetTip(String.Join(vbLf, {"PCPeek"}.Concat(parts)))
+        Dim news = If(_updateState = UpdateState.Available, {Strings.T("Update.Short", _latestVersion)}, Array.Empty(Of String)())
+        _tray?.SetTip(String.Join(vbLf, {"PCPeek"}.Concat(news).Concat(parts)))
     End Sub
 
     ' ----- Menu -----
 
     Private Sub OpenTrayMenu()
+        TrayIcon.OpenMenu(CreateTrayMenu())
+    End Sub
+
+    Private Function CreateTrayMenu() As ContextMenu
         Dim menu As New ContextMenu() With {.Style = DirectCast(FindResource("TrayMenu"), Style)}
         AddTrayItem(menu, Strings.T("Tray.Open"), AddressOf ShowFromTray).FontWeight = FontWeights.SemiBold
+        If _updateState = UpdateState.Available Then AddTrayItem(menu, Strings.T("Update.Show", _latestVersion), AddressOf OpenUpdate)
         menu.Items.Add(CreateTraySeparator())
         AddTrayItem(menu, Strings.T(If(_settings.Hud.IsEnabled, "Hud.Hide", "Hud.Show")), Sub() ShowHud(Not _settings.Hud.IsEnabled))
         AddTrayItem(menu, Strings.T(If(_logger.IsRunning, "Log.Stop", "Log.Start")), AddressOf ToggleLogFromTray)
         AddTrayItem(menu, Strings.T("Page.Settings"), Sub() OpenPage(SettingsNav))
         menu.Items.Add(CreateTraySeparator())
         AddTrayItem(menu, Strings.T("Tray.Exit"), AddressOf ExitApp)
-        TrayIcon.OpenMenu(menu)
-    End Sub
+        Return menu
+    End Function
 
     Private Function AddTrayItem(menu As ContextMenu, title As String, action As Action) As MenuItem
         Dim item As New MenuItem() With {.Header = title, .Style = DirectCast(FindResource("TrayMenuItem"), Style)}

@@ -11,7 +11,7 @@ Namespace Services
         Failed
     End Enum
 
-    ''' <summary>Asks GitHub for the newest version. Only runs when the user wants it, and sends nothing about this PC.</summary>
+    ''' <summary>Asks GitHub for the newest version. Runs on a click and, if switched on, after the start. It sends nothing about this PC.</summary>
     Public Module UpdateChecker
         Public Const ProjectLink As String = "https://github.com/FantaZimt/PCPeek"
         Public Const DownloadLink As String = ProjectLink & "/releases/latest"

@@ -86,10 +86,10 @@ Partial Class MainWindow
         _session = New GameSession(processId, name, Date.Now, isAutomatic)
         _limits = New GameLimits(_facts.FindGraphics(SensorPicker.MainGpu(_readings).FirstOrDefault()?.Hardware)?.Name)
         _frameMeter.Record = _session.Frames
-        If _settings.ReportPopup Then ShowGameCard(New AlertMessage() With {.IsInformation = True, .Title = name, .Detail = Strings.T("Report.Started")})
+        If _settings.ReportPopup Then ShowInformation(New AlertMessage() With {.IsInformation = True, .Title = name, .Detail = Strings.T("Report.Started")})
     End Sub
 
-    Private Sub ShowGameCard(message As AlertMessage)
+    Private Sub ShowInformation(message As AlertMessage)
         If _alertWindow Is Nothing Then _alertWindow = New Views.AlertWindow()
         _alertWindow.ShowMessages({message})
     End Sub
@@ -119,7 +119,7 @@ Partial Class MainWindow
         ' Both would not fit on the card.
         Dim parts = {BenchmarkHistory.FormatTime(TimeSpan.FromSeconds(report.PlayedSeconds)),
                      If(hasFps OrElse temperature Is Nothing, "", $"GPU max. {GameVerdict.FormatValue("gpu.temperature", temperature.Highest)}")}
-        ShowGameCard(New AlertMessage() With {
+        ShowInformation(New AlertMessage() With {
             .IsInformation = True, .Title = report.Game, .Detail = $"{Strings.T("Report.Ready")}  ·  {String.Join("  ·  ", parts.Where(Function(part) part <> ""))}",
             .Value = If(hasFps, $"{report.AverageFps.Value:N0} FPS", "")})
     End Sub

@@ -36,6 +36,10 @@ Namespace Services
         Public Property GraphMinutes As Integer = 2
         ''' <summary>One graph per thread on the page of the processor, instead of one per core.</summary>
         Public Property ShowsThreads As Boolean = True
+        ''' <summary>Asks GitHub for a new version after the start.</summary>
+        Public Property ChecksForUpdates As Boolean = True
+        ''' <summary>The version the tray has already announced, so its message does not come back after every start.</summary>
+        Public Property AnnouncedVersion As String = ""
         Public Property StartPage As String = "Dashboard"
         Public Property LastPage As String = "Dashboard"
         ''' <summary>On the first start the language of Windows, or English if it is neither German nor English.</summary>
@@ -130,6 +134,7 @@ Namespace Services
             IntervalMilliseconds = fresh.IntervalMilliseconds
             GraphMinutes = fresh.GraphMinutes
             ShowsThreads = fresh.ShowsThreads
+            ChecksForUpdates = fresh.ChecksForUpdates
             StartPage = fresh.StartPage
             MinimizeToTray = fresh.MinimizeToTray
             CloseToTray = fresh.CloseToTray

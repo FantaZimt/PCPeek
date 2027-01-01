@@ -6,9 +6,6 @@ Imports PCPeek.Services
 
 ' The info area of the settings: version, this PC, and the software used by the app.
 Partial Class MainWindow
-    Private _updateState As UpdateState
-    Private _latestVersion As Version
-
     ''' <summary>Filled each time the page opens, so language and newly installed programs are up to date.</summary>
     Private Sub OpenInfo()
         InfoCopyButton.Content = Strings.T("Info.Copy")
@@ -102,28 +99,6 @@ Partial Class MainWindow
         End Select
         Return If(version = "", Strings.T("Info.NotInstalled"), version)
     End Function
-
-    Private Sub ShowUpdateState()
-        UpdateText.Text = Strings.T("Update." & _updateState.ToString(), If(_latestVersion?.ToString(), ""), AboutInfo.AppVersion)
-        UpdateButton.IsEnabled = _updateState <> UpdateState.Checking
-        UpdateDownload.Visibility = If(_updateState = UpdateState.Available, Visibility.Visible, Visibility.Collapsed)
-    End Sub
-
-    Private Async Sub Update_Click(sender As Object, e As RoutedEventArgs)
-        _updateState = UpdateState.Checking
-        ShowUpdateState()
-        _latestVersion = Await UpdateChecker.GetLatestAsync()
-        _updateState = UpdateChecker.Compare(_latestVersion)
-        ShowUpdateState()
-    End Sub
-
-    Private Sub UpdateDownload_Click(sender As Object, e As RoutedEventArgs)
-        OpenLink(UpdateChecker.DownloadLink)
-    End Sub
-
-    Private Sub Project_Click(sender As Object, e As RoutedEventArgs)
-        OpenLink(UpdateChecker.ProjectLink)
-    End Sub
 
     Private Sub InfoCopy_Click(sender As Object, e As RoutedEventArgs)
         Dim lines = {$"PCPeek {AboutInfo.AppVersion}"}.

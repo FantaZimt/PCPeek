@@ -132,7 +132,8 @@ Sensors that have only reported 0 or nothing so far are hidden. “Show inactive
 <summary><b>How do I get updates?</b></summary>
 <br>
 
-One click under **Settings → Info** checks whether there is a new version. Then download the new zip, close PCPeek and
+PCPeek asks GitHub once after the start and tells you when there is a new version. Nothing about your PC is sent. Under
+**Settings → Info** you can switch this off or check yourself. Then download the new zip, close PCPeek and
 extract it to the same folder. Your settings are kept.
 </details>
 

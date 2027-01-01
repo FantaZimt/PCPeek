@@ -193,6 +193,7 @@ Partial Class MainWindow
         _settings.Save()
 
         Appearance.ApplyLanguage(language)
+        ShowUpdateState()
         _logMessage = ""
         BackupText.Visibility = Visibility.Collapsed
         _tree.ClearRows()

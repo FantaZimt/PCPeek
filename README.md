@@ -134,7 +134,8 @@ Sensoren, die bisher nur 0 oder gar nichts gemeldet haben, sind ausgeblendet. Mi
 <summary><b>Wie bekomme ich Updates?</b></summary>
 <br>
 
-Unter **Einstellungen → Info** prüfst du mit einem Klick, ob es eine neue Version gibt. Lade dann die neue Zip herunter und
+PCPeek fragt nach dem Start einmal bei GitHub nach und zeigt dir, wenn es eine neue Version gibt. Angaben zu deinem PC
+werden dabei nicht gesendet. Unter **Einstellungen → Info** kannst du das abschalten oder selbst prüfen. Lade dann die neue Zip herunter und
 entpacke sie in denselben Ordner, nachdem du PCPeek beendet hast. Deine Einstellungen bleiben erhalten.
 </details>
 

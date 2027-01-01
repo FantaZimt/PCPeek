@@ -237,6 +237,7 @@ Class MainWindow
             OpenInfo()
         End If
         ShowDriverNotice()
+        ShowUpdateNotice()
         If isHud Then ShowMonitorChoices()
         ' The HUD can only be dragged while its page is open, otherwise it would block clicks in a game.
         If Not isHud Then StopMovingHud()

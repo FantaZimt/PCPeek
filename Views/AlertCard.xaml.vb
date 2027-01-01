@@ -21,18 +21,18 @@ Namespace Views
             TitleText.Text = message.Title
             DetailText.Text = message.Detail
             ValueText.Text = message.Value
-            If message.IsInformation Then ShowAsInformation()
+            If message.IsInformation Then ShowAsInformation(message.Symbol)
             AddHandler _timer.Tick, Sub() BeginClose()
         End Sub
 
-        Private Sub ShowAsInformation()
+        Private Sub ShowAsInformation(sign As String)
             Dim accent = TryCast(TryFindResource("AccentBrush"), SolidColorBrush)
             If accent Is Nothing Then Return
             Dim tint = accent.Color
             TintStart.Color = Color.FromArgb(&H40, tint.R, tint.G, tint.B)
             TintEnd.Color = Color.FromArgb(0, tint.R, tint.G, tint.B)
             SymbolCircle.Fill = New SolidColorBrush(Color.FromArgb(&H38, tint.R, tint.G, tint.B))
-            Symbol.Text = ChrW(&HE7FC)
+            Symbol.Text = sign
             Symbol.Foreground = Brushes.White
             ValueText.Foreground = Brushes.White
             RemainingLine.Background = accent

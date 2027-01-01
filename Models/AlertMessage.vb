@@ -8,5 +8,7 @@ Namespace Models
         Public Property Detail As String = ""
         ''' <summary>The value at the moment of the warning.</summary>
         Public Property Value As String = ""
+        ''' <summary>Symbol of a card with good news, from the font Segoe MDL2 Assets. The standard is a gamepad.</summary>
+        Public Property Symbol As String = ChrW(&HE7FC)
     End Class
 End Namespace

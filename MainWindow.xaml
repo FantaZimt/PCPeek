@@ -312,6 +312,9 @@
        <TextBlock x:Name="SidebarStatus" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
        <TextBlock x:Name="SidebarRecording" Visibility="Collapsed" Text="{DynamicResource Status.Recording}" FontSize="11" Foreground="{DynamicResource AccentBrush}" Margin="0,5,0,0"/>
        <TextBlock x:Name="SidebarGame" Visibility="Collapsed" Text="{DynamicResource Status.Game}" FontSize="11" Foreground="{DynamicResource AccentBrush}" Margin="0,5,0,0"/>
+       <Button x:Name="SidebarUpdate" Visibility="Collapsed" Style="{StaticResource PlainButton}" ToolTip="{DynamicResource Update.ShowHint}" HorizontalAlignment="Left" Margin="0,5,0,0" Click="SidebarUpdate_Click">
+        <TextBlock x:Name="SidebarUpdateText" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+       </Button>
        <TextBlock x:Name="SidebarAlert" Visibility="Collapsed" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ErrorBrush}" Margin="0,5,0,0"/>
        <!-- What the app itself uses. Labels and values have their own columns, so nothing moves when a number changes. -->
        <Border x:Name="SelfPanel" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,9,0,0" Padding="0,7,0,0" Background="Transparent" ToolTip="{DynamicResource Self.Hint}">
@@ -399,7 +402,8 @@
     </Border>
     </StackPanel>
    </Grid>
-   <Border x:Name="DriverNotice" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}"
+   <StackPanel Grid.Row="1">
+   <Border x:Name="DriverNotice" Visibility="Collapsed" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}"
     BorderThickness="1" CornerRadius="13" Padding="17,13" Margin="0,0,0,18">
     <DockPanel>
      <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{DynamicResource Driver.Get}" Margin="16,0,0,0" Click="GetDriver_Click"/>
@@ -409,10 +413,22 @@
      </StackPanel>
     </DockPanel>
    </Border>
+   <Border x:Name="UpdateNotice" Visibility="Collapsed" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}"
+    BorderThickness="1" CornerRadius="13" Padding="17,13" Margin="0,0,0,18">
+    <DockPanel>
+     <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Update.Later}" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateLater_Click"/>
+     <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{DynamicResource Update.Download}" VerticalAlignment="Center" Margin="16,0,0,0" Click="UpdateDownload_Click"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock x:Name="UpdateNoticeTitle" FontSize="13" FontWeight="SemiBold"/>
+      <TextBlock x:Name="UpdateNoticeText" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+     </StackPanel>
+    </DockPanel>
+   </Border>
+   </StackPanel>
    <Grid x:Name="OverviewPanel" Grid.Row="3">
     <!-- The tiles fill the page. Only in a very low window there is a scroll bar. -->
     <ScrollViewer x:Name="OverviewScroll" VerticalScrollBarVisibility="Auto">
-     <Grid Height="{Binding ViewportHeight, ElementName=OverviewScroll}" MinHeight="570">
+     <Grid Height="{Binding ViewportHeight, ElementName=OverviewScroll}" MinHeight="588">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Button Grid.Column="0" Grid.Row="0" Margin="0,0,0,14" Style="{StaticResource PlainButton}" VerticalContentAlignment="Stretch" Tag="Processor" AutomationProperties.Name="{DynamicResource Page.Processor}" Click="Card_Click" MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
@@ -1235,6 +1251,13 @@
           </StackPanel>
          </DockPanel>
         </Border>
+        <DockPanel Margin="0,14,0,0">
+         <ToggleButton x:Name="UpdateToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Update.Automatic}" Click="UpdateToggle_Click"/>
+         <StackPanel>
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Update.Automatic}"/>
+          <TextBlock Text="{DynamicResource Update.AutomaticHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+         </StackPanel>
+        </DockPanel>
         </StackPanel>
        </Border>
        <Border Style="{StaticResource SettingCard}">
