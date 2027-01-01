@@ -33,7 +33,7 @@
 | 🏁 **Benchmarks** | Tests for processor, graphics card and drives, plus stress tests. |
 | 🔔 **Warnings** | Tells you when a value goes above or below your limit. |
 | 💾 **Storage** | Reads the SMART values and rates the health of your drives. |
-| 📝 **Recording** | Saves readings as a CSV file, for Excel for example. |
+| 📝 **Recording** | Saves readings as a CSV file, for Excel for example. Switch it on under **Settings → General**. |
 | 🎨 **Themes** | 17 ready-made themes, one of your own, and colors that match the manufacturer. |
 
 ### Game reports

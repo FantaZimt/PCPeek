@@ -33,7 +33,7 @@
 | 🏁 **Benchmarks** | Tests für Prozessor, Grafikkarte und Laufwerke, dazu Stresstests. |
 | 🔔 **Warnungen** | Meldet sich, wenn ein Wert über oder unter deiner Grenze liegt. |
 | 💾 **Laufwerke** | Liest die SMART-Werte aus und schätzt den Zustand ein. |
-| 📝 **Aufzeichnung** | Speichert Messwerte als CSV-Datei, zum Beispiel für Excel. |
+| 📝 **Aufzeichnung** | Speichert Messwerte als CSV-Datei, zum Beispiel für Excel. Einschalten unter **Einstellungen → Allgemein**. |
 | 🎨 **Designs** | 17 fertige Designs, ein eigenes und Farben passend zum Hersteller. |
 
 ### Spielberichte

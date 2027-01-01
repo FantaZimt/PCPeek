@@ -49,6 +49,7 @@ Partial Class MainWindow
         RememberWindowToggle.IsChecked = _settings.RemembersWindow
         AlwaysOnTopToggle.IsChecked = _settings.AlwaysOnTop
         Topmost = _settings.AlwaysOnTop
+        ShowRecordingChoice()
     End Sub
 
     Private Shared Sub CheckChoice(choices As Panel, tag As String)
@@ -221,6 +222,19 @@ Partial Class MainWindow
         SaveSoon()
     End Sub
 
+    Private Sub ShowRecordingChoice()
+        RecordingToggle.IsChecked = _settings.ShowsRecording
+        LoggingNav.Visibility = VisibleIf(_settings.ShowsRecording)
+        ' Without its page a running recording could not be stopped anymore.
+        If Not _settings.ShowsRecording AndAlso _logger.IsRunning Then Log_Click(Me, New RoutedEventArgs())
+    End Sub
+
+    Private Sub Recording_Click(sender As Object, e As RoutedEventArgs)
+        _settings.ShowsRecording = RecordingToggle.IsChecked.GetValueOrDefault()
+        ShowRecordingChoice()
+        SaveSoon()
+    End Sub
+
     Private Sub StartPage_Checked(sender As Object, e As RoutedEventArgs)
         If Not _isReady Then Return
         _settings.StartPage = CStr(DirectCast(sender, RadioButton).Tag)
@@ -229,7 +243,7 @@ Partial Class MainWindow
 
     Private Sub OpenStartPage()
         Dim page = If(_settings.StartPage = AppSettings.LastOpenPage, _settings.LastPage, _settings.StartPage)
-        Dim entry = FindNavigation(RootGrid).FirstOrDefault(Function(button) CStr(button.Tag) = page)
+        Dim entry = FindNavigation(RootGrid).FirstOrDefault(Function(button) CStr(button.Tag) = page AndAlso button.Visibility = Visibility.Visible)
         If entry Is Nothing Then entry = DashboardNav
         entry.IsChecked = True
     End Sub

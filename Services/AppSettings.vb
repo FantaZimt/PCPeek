@@ -40,6 +40,8 @@ Namespace Services
         Public Property ChecksForUpdates As Boolean = True
         ''' <summary>The version the tray has already announced, so its message does not come back after every start.</summary>
         Public Property AnnouncedVersion As String = ""
+        ''' <summary>Shows the page for recordings and its entry in the tray. Few people need it, so it is off at first.</summary>
+        Public Property ShowsRecording As Boolean
         Public Property StartPage As String = "Dashboard"
         Public Property LastPage As String = "Dashboard"
         ''' <summary>On the first start the language of Windows, or English if it is neither German nor English.</summary>
@@ -135,6 +137,7 @@ Namespace Services
             GraphMinutes = fresh.GraphMinutes
             ShowsThreads = fresh.ShowsThreads
             ChecksForUpdates = fresh.ChecksForUpdates
+            ShowsRecording = fresh.ShowsRecording
             StartPage = fresh.StartPage
             MinimizeToTray = fresh.MinimizeToTray
             CloseToTray = fresh.CloseToTray

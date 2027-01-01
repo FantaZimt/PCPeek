@@ -1106,6 +1106,12 @@
          </DockPanel>
         </StackPanel>
        </Border>
+       <Border Style="{StaticResource SettingCard}">
+        <DockPanel>
+         <ToggleButton x:Name="RecordingToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource Set.Recording}" Click="Recording_Click"/>
+         <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.Recording}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.RecordingHint}"/></StackPanel>
+        </DockPanel>
+       </Border>
       </StackPanel>
 
       <StackPanel Tag="Start">

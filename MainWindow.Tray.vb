@@ -84,7 +84,7 @@ Partial Class MainWindow
         If _updateState = UpdateState.Available Then AddTrayItem(menu, Strings.T("Update.Show", _latestVersion), AddressOf OpenUpdate)
         menu.Items.Add(CreateTraySeparator())
         AddTrayItem(menu, Strings.T(If(_settings.Hud.IsEnabled, "Hud.Hide", "Hud.Show")), Sub() ShowHud(Not _settings.Hud.IsEnabled))
-        AddTrayItem(menu, Strings.T(If(_logger.IsRunning, "Log.Stop", "Log.Start")), AddressOf ToggleLogFromTray)
+        If _settings.ShowsRecording Then AddTrayItem(menu, Strings.T(If(_logger.IsRunning, "Log.Stop", "Log.Start")), AddressOf ToggleLogFromTray)
         AddTrayItem(menu, Strings.T("Page.Settings"), Sub() OpenPage(SettingsNav))
         menu.Items.Add(CreateTraySeparator())
         AddTrayItem(menu, Strings.T("Tray.Exit"), AddressOf ExitApp)
