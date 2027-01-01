@@ -4,6 +4,8 @@
 
 # PCPeek
 
+**Deutsch** · [English](README.en.md)
+
 **Dein PC auf einen Blick: Temperaturen, Auslastung, FPS und Spielberichte für Windows.**
 
 ![Windows 10 und 11](https://img.shields.io/badge/Windows-10%20%7C%2011-FF8A3D)
