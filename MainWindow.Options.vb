@@ -50,6 +50,7 @@ Partial Class MainWindow
         AlwaysOnTopToggle.IsChecked = _settings.AlwaysOnTop
         Topmost = _settings.AlwaysOnTop
         ShowRecordingChoice()
+        ShowUpdateState()
     End Sub
 
     Private Shared Sub CheckChoice(choices As Panel, tag As String)

@@ -80,7 +80,11 @@ Class MainWindow
         _logger.Dispose()
         _hardwareService.Dispose()
         MyBase.OnClosed(e)
-        If _restarts Then DirectCast(Application.Current, Application).StartAgain()
+        If _installer IsNot Nothing Then
+            DirectCast(Application.Current, Application).StartUpdated(_installer)
+        ElseIf _restarts Then
+            DirectCast(Application.Current, Application).StartAgain()
+        End If
         ' Also ends the app if the window was never shown because it stayed in the tray.
         Application.Current.Shutdown()
     End Sub

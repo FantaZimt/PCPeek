@@ -1,3 +1,4 @@
+Imports System.Threading
 Imports PCPeek.Models
 Imports PCPeek.Services
 
@@ -10,6 +11,12 @@ Partial Class MainWindow
     Private _latestVersion As Version
     ''' <summary>"Later" was clicked. The notice comes back after the next start.</summary>
     Private _isUpdatePostponed As Boolean
+    ''' <summary>Nothing unless an update is being loaded.</summary>
+    Private _loading As CancellationTokenSource
+    Private _loadedPercent As Integer
+    Private _updateProblem As UpdateProblem
+    ''' <summary>Unpacked and checked. The files are exchanged when the window has closed.</summary>
+    Private _installer As UpdateInstaller
 
     ''' <summary>The automatic check. It stays silent unless there is something new.</summary>
     Private Async Function CheckAfterStartAsync(delays As IEnumerable(Of TimeSpan), ask As Func(Of Task(Of Version))) As Task
@@ -33,6 +40,7 @@ Partial Class MainWindow
     Private Sub TakeOverResult(latest As Version)
         _latestVersion = latest
         _updateState = UpdateChecker.Compare(latest)
+        _updateProblem = UpdateProblem.None
         ShowUpdateState()
     End Sub
 
@@ -46,20 +54,81 @@ Partial Class MainWindow
     End Sub
 
     Private Sub ShowUpdateState()
-        UpdateText.Text = Strings.T("Update." & _updateState.ToString(), If(_latestVersion?.ToString(), ""), AboutInfo.AppVersion)
-        UpdateButton.IsEnabled = _updateState <> UpdateState.Checking
-        UpdateToggle.IsChecked = _settings.ChecksForUpdates
+        Dim isLoading = _loading IsNot Nothing
         Dim isAvailable = _updateState = UpdateState.Available
-        UpdateDownload.Visibility = VisibleIf(isAvailable)
+        ' Nobody should be sent to a file that did not pass the check.
+        Dim isOffered = isAvailable AndAlso Not isLoading AndAlso _updateProblem <> UpdateProblem.Untrusted
+        Dim progress = DescribeProgress()
+        UpdateText.Text = If(progress <> "", progress, Strings.T("Update." & _updateState.ToString(), If(_latestVersion?.ToString(), ""), AboutInfo.AppVersion))
+        UpdateButton.IsEnabled = _updateState <> UpdateState.Checking AndAlso Not isLoading
+        UpdateToggle.IsChecked = _settings.ChecksForUpdates
+        CheckChoice(UpdateChoices, If(_settings.InstallsUpdates, "Install", "Download"))
+        Dim action = Strings.T(If(InstallsOnClick(), "Update.Install", "Update.Download"))
+        UpdateDownload.Content = action
+        UpdateDownload.Visibility = VisibleIf(isOffered)
+        UpdateNoticeButton.Content = action
+        UpdateNoticeButton.Visibility = VisibleIf(isOffered)
+        UpdateNoticeLater.Content = Strings.T(If(isLoading, "Update.Cancel", "Update.Later"))
+        UpdateCancel.Visibility = VisibleIf(isLoading)
         SidebarUpdate.Visibility = VisibleIf(isAvailable)
         If isAvailable Then
             SidebarUpdateText.Text = Strings.T("Update.Short", _latestVersion)
             UpdateNoticeTitle.Text = Strings.T("Update.New", _latestVersion)
-            UpdateNoticeText.Text = Strings.T("Update.Notice", AboutInfo.AppVersion)
+            UpdateNoticeText.Text = If(progress <> "", progress, Strings.T("Update.Notice", AboutInfo.AppVersion))
         End If
         ShowUpdateNotice()
     End Sub
 
+    Private Function DescribeProgress() As String
+        If _installer IsNot Nothing Then Return Strings.T("Update.Restart")
+        If _loading IsNot Nothing Then Return Strings.T("Update.Loading", _latestVersion, _loadedPercent)
+        Return If(_updateProblem = UpdateProblem.None, "", Strings.T("Update.Problem." & _updateProblem.ToString()))
+    End Function
+
+    ''' <summary>After a failed attempt the download page is the way out.</summary>
+    Private Function InstallsOnClick() As Boolean
+        Return _settings.InstallsUpdates AndAlso _updateProblem = UpdateProblem.None AndAlso UpdateInstaller.IsReleaseFolder(AppContext.BaseDirectory)
+    End Function
+
+    Private Async Function InstallUpdateAsync(load As Func(Of Version, IProgress(Of Double), CancellationToken, Task(Of Byte()))) As Task
+        If _loading IsNot Nothing Then Return
+        Dim version = _latestVersion
+        Using loading = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token)
+            _loading = loading
+            _loadedPercent = 0
+            ShowUpdateState()
+            Try
+                Dim package = Await load(version, New Progress(Of Double)(AddressOf ShowLoaded), loading.Token)
+                Dim installer As New UpdateInstaller(AppContext.BaseDirectory)
+                Await Task.Run(Sub() installer.Unpack(package, version))
+                If Not loading.IsCancellationRequested Then _installer = installer
+            Catch ex As UpdateException
+                Debug.WriteLine($"Update: {ex.Problem} {ex.Message}")
+                _updateProblem = ex.Problem
+            Catch ex As OperationCanceledException
+                ' The user has changed their mind.
+            End Try
+            _loading = Nothing
+        End Using
+        If _closing.IsCancellationRequested Then Return
+        ShowUpdateState()
+        If _installer IsNot Nothing Then ExitApp()
+    End Function
+
+    Private Sub ShowLoaded(share As Double)
+        Dim percent = CInt(Math.Floor(share * 100))
+        If _loading Is Nothing OrElse percent = _loadedPercent Then Return
+        _loadedPercent = percent
+        ShowUpdateState()
+    End Sub
+
+    ''' <summary>The first start after an update, or after an attempt that was undone.</summary>
+    Public Sub ShowUpdateResult(isUpdated As Boolean)
+        ShowInformation(New AlertMessage() With {
+            .IsInformation = True, .Symbol = ChrW(If(isUpdated, &HE73E, &HE7BA)),
+            .Title = Strings.T(If(isUpdated, "Update.Done", "Update.Undone")),
+            .Detail = Strings.T(If(isUpdated, "Update.DoneHint", "Update.UndoneHint"), AboutInfo.AppVersion)})
+    End Sub
     ''' <summary>The settings have their own line about updates, so the notice is not needed there.</summary>
     Private Sub ShowUpdateNotice()
         UpdateNotice.Visibility = VisibleIf(_updateState = UpdateState.Available AndAlso Not _isUpdatePostponed AndAlso _query.Page <> "Settings")
@@ -76,11 +145,34 @@ Partial Class MainWindow
         SaveSoon()
     End Sub
 
-    Private Sub UpdateDownload_Click(sender As Object, e As RoutedEventArgs)
-        OpenLink(UpdateChecker.DownloadLink)
+    Private Sub UpdateChoice_Checked(sender As Object, e As RoutedEventArgs)
+        Dim installs = CStr(DirectCast(sender, RadioButton).Tag) = "Install"
+        If Not _isReady OrElse installs = _settings.InstallsUpdates Then Return
+        _settings.InstallsUpdates = installs
+        SaveSoon()
+        ShowUpdateState()
+    End Sub
+
+    Private Async Sub UpdateDownload_Click(sender As Object, e As RoutedEventArgs)
+        If Not InstallsOnClick() Then
+            OpenLink(UpdateChecker.DownloadLink)
+            Return
+        End If
+        ' The restart ends all of this.
+        Dim isBusy = _session IsNot Nothing OrElse IsBenchmarkRunning OrElse _logger.IsRunning
+        If isBusy AndAlso MessageBox.Show(Me, Strings.T("Update.Busy"), "PCPeek", MessageBoxButton.OKCancel, MessageBoxImage.Question) <> MessageBoxResult.OK Then Return
+        Await InstallUpdateAsync(AddressOf UpdateSource.LoadAsync)
+    End Sub
+
+    Private Sub UpdateCancel_Click(sender As Object, e As RoutedEventArgs)
+        _loading?.Cancel()
     End Sub
 
     Private Sub UpdateLater_Click(sender As Object, e As RoutedEventArgs)
+        If _loading IsNot Nothing Then
+            _loading.Cancel()
+            Return
+        End If
         _isUpdatePostponed = True
         ShowUpdateNotice()
     End Sub

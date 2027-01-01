@@ -38,6 +38,8 @@ Namespace Services
         Public Property ShowsThreads As Boolean = True
         ''' <summary>Asks GitHub for a new version after the start.</summary>
         Public Property ChecksForUpdates As Boolean = True
+        ''' <summary>Loads and installs an update after a click. Otherwise the click only opens the download page.</summary>
+        Public Property InstallsUpdates As Boolean = True
         ''' <summary>The version the tray has already announced, so its message does not come back after every start.</summary>
         Public Property AnnouncedVersion As String = ""
         ''' <summary>Shows the page for recordings and its entry in the tray. Few people need it, so it is off at first.</summary>
@@ -137,6 +139,7 @@ Namespace Services
             GraphMinutes = fresh.GraphMinutes
             ShowsThreads = fresh.ShowsThreads
             ChecksForUpdates = fresh.ChecksForUpdates
+            InstallsUpdates = fresh.InstallsUpdates
             ShowsRecording = fresh.ShowsRecording
             StartPage = fresh.StartPage
             MinimizeToTray = fresh.MinimizeToTray

@@ -413,8 +413,8 @@
    <Border x:Name="UpdateNotice" Visibility="Collapsed" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}"
     BorderThickness="1" CornerRadius="13" Padding="17,13" Margin="0,0,0,18">
     <DockPanel>
-     <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Update.Later}" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateLater_Click"/>
-     <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{DynamicResource Update.Download}" VerticalAlignment="Center" Margin="16,0,0,0" Click="UpdateDownload_Click"/>
+     <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" x:Name="UpdateNoticeLater" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateLater_Click"/>
+     <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" x:Name="UpdateNoticeButton" VerticalAlignment="Center" Margin="16,0,0,0" Click="UpdateDownload_Click"/>
      <StackPanel VerticalAlignment="Center">
       <TextBlock x:Name="UpdateNoticeTitle" FontSize="13" FontWeight="SemiBold"/>
       <TextBlock x:Name="UpdateNoticeText" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
@@ -1244,7 +1244,8 @@
         <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,14,0,0">
          <DockPanel>
           <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Update.Check}" VerticalAlignment="Center" Margin="10,0,0,0" Click="Update_Click"/>
-          <Button x:Name="UpdateDownload" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource AccentButton}" Content="{DynamicResource Update.Download}" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateDownload_Click"/>
+          <Button x:Name="UpdateCancel" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource ActionButton}" Content="{DynamicResource Update.Cancel}" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateCancel_Click"/>
+          <Button x:Name="UpdateDownload" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource AccentButton}" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateDownload_Click"/>
           <StackPanel VerticalAlignment="Center">
            <TextBlock Text="{DynamicResource Update.Title}" FontSize="13" FontWeight="SemiBold"/>
            <TextBlock x:Name="UpdateText" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
@@ -1256,6 +1257,16 @@
          <StackPanel>
           <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Update.Automatic}"/>
           <TextBlock Text="{DynamicResource Update.AutomaticHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+         </StackPanel>
+        </DockPanel>
+        <DockPanel Margin="0,14,0,0">
+         <StackPanel x:Name="UpdateChoices" DockPanel.Dock="Right" Style="{StaticResource SettingChoices}">
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="UpdateWay" Content="{DynamicResource Update.WayInstall}" Tag="Install" Checked="UpdateChoice_Checked"/>
+          <RadioButton Style="{StaticResource ChoiceButton}" GroupName="UpdateWay" Content="{DynamicResource Update.WayDownload}" Tag="Download" Checked="UpdateChoice_Checked"/>
+         </StackPanel>
+         <StackPanel VerticalAlignment="Center">
+          <TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Update.Way}"/>
+          <TextBlock Text="{DynamicResource Update.WayHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
          </StackPanel>
         </DockPanel>
         </StackPanel>
