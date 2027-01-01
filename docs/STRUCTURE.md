@@ -10,6 +10,7 @@
 - `MainWindow.Detail.vb`, `Services/DetailBuilder.vb`, `Views/DetailView.vb`, `Views/DetailTile.xaml`: the page behind each tile
 - `MainWindow.Tray.vb`, `Views/TrayIcon.vb`: symbol next to the clock
 - `MainWindow.Info.vb`, `Services/AboutInfo.vb`: info area of the settings; the version number is `Version` in `PCPeek.vbproj`
+- `Services/UpdateChecker.vb`: asks GitHub for the newest version when the user clicks; the links to the project are here too
 - `Services/Autostart.vb`: start with Windows through the task "PCPeek" in the Task Scheduler
 - `MainWindow.Benchmarks.vb`, `Benchmarks/`: benchmarks (the times are at the top of each file); history in `%LocalAppData%\PCPeek\benchmarks.json`
 - `Benchmarks/CpuBenchmark.vb`, `RayPicture.vb`, `RayScene.vb`, `RayTracer.vb`: CPU test, calculates a 3D picture that gets sharper and sharper

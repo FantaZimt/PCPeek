@@ -131,6 +131,14 @@ Sensoren, die bisher nur 0 oder gar nichts gemeldet haben, sind ausgeblendet. Mi
 </details>
 
 <details>
+<summary><b>Wie bekomme ich Updates?</b></summary>
+<br>
+
+Unter **Einstellungen → Info** prüfst du mit einem Klick, ob es eine neue Version gibt. Lade dann die neue Zip herunter und
+entpacke sie in denselben Ordner, nachdem du PCPeek beendet hast. Deine Einstellungen bleiben erhalten.
+</details>
+
+<details>
 <summary><b>Wo liegen meine Daten?</b></summary>
 <br>
 

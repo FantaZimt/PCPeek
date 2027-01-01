@@ -1210,7 +1210,9 @@
 
       <StackPanel Tag="Info">
        <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
         <DockPanel>
+         <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Update.Project}" ToolTip="https://github.com/FantaZimt/PCPeek" VerticalAlignment="Center" Margin="14,0,0,0" Click="Project_Click"/>
          <Viewbox DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,16,0"><Canvas Width="256" Height="256">
           <Path Data="M128 24 L232 128 L128 232 L24 128 Z" Stroke="{DynamicResource AccentBrush}" StrokeThickness="24" StrokeLineJoin="Round"/>
           <Path Data="M80 128 H105 L120 92 L139 166 L153 128 H176" Stroke="{DynamicResource TextBrush}" StrokeThickness="16" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -1223,6 +1225,17 @@
           </StackPanel>
          </StackPanel>
         </DockPanel>
+        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,14,0,0">
+         <DockPanel>
+          <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Update.Check}" VerticalAlignment="Center" Margin="10,0,0,0" Click="Update_Click"/>
+          <Button x:Name="UpdateDownload" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource AccentButton}" Content="{DynamicResource Update.Download}" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateDownload_Click"/>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Text="{DynamicResource Update.Title}" FontSize="13" FontWeight="SemiBold"/>
+           <TextBlock x:Name="UpdateText" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+          </StackPanel>
+         </DockPanel>
+        </Border>
+        </StackPanel>
        </Border>
        <Border Style="{StaticResource SettingCard}">
         <StackPanel>

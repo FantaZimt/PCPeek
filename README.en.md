@@ -129,6 +129,14 @@ Sensors that have only reported 0 or nothing so far are hidden. “Show inactive
 </details>
 
 <details>
+<summary><b>How do I get updates?</b></summary>
+<br>
+
+One click under **Settings → Info** checks whether there is a new version. Then download the new zip, close PCPeek and
+extract it to the same folder. Your settings are kept.
+</details>
+
+<details>
 <summary><b>Where is my data?</b></summary>
 <br>
 
