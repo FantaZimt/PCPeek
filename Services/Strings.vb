@@ -634,6 +634,8 @@ Namespace Services
 {"Report.GraphicsMemoryFull", ("The graphics memory was almost full, up to {0} %. Lower texture quality can help.", "Der Grafikspeicher war fast voll, bis zu {0} %. Niedrigere Texturen können helfen.")},
 {"Report.GraphicsFull", ("The graphics card was fully used, {0} % on average. It sets the pace, as it should in most games.", "Die Grafikkarte war voll ausgelastet, im Schnitt {0} %. Sie gibt das Tempo vor, so soll es meist sein.")},
 {"Report.GraphicsIdle", ("The graphics card still had room, {0} % on average. Processor, game or an FPS limit set the pace.", "Die Grafikkarte hatte noch Luft, im Schnitt {0} %. Das Tempo kam vom Prozessor, vom Spiel oder von einer FPS-Grenze.")},
+{"Report.Total", ("Total", "Gesamt")},
+{"Report.TotalHint", ("Average of processor and graphics card together. The rest of the PC is not included.", "Durchschnitt von Prozessor und Grafikkarte zusammen. Der Rest des PCs ist nicht dabei.")},
 {"Report.PowerLimit", ("The graphics card was at its power limit, {0} of the time. That is normal under full load.", "Die Grafikkarte war an ihrer Leistungsgrenze, {0} der Zeit. Das ist unter Volllast normal.")},
 {"Report.NoFps", ("FPS were not measured.", "FPS wurden nicht gemessen.")}
         }

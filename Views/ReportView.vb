@@ -7,6 +7,8 @@ Namespace Views
     Public Class ReportView
         Inherits StackPanel
 
+        Private Const NarrowHeader As Double = 310
+
         ''' <param name="previous">The report of the same game before this one, or Nothing.</param>
         Public Sub Show(report As GameReport, previous As GameReport)
             Children.Clear()
@@ -91,8 +93,27 @@ Namespace Views
                 Next
             End If
             Dim content As New StackPanel()
-            content.Children.Add(heading)
-            content.Children.Add(New ReportGraph(lines, report.StepSeconds, kind))
+            Dim header As New DockPanel()
+            Dim graph As New ReportGraph(lines, report.StepSeconds, kind)
+            Dim total = report.GetTotalPower()
+            If kind = ReadingKind.Power AndAlso lines.Count > 1 AndAlso total.HasValue Then
+                graph.ShowsTotal = True
+                Dim sum As New StackPanel() With {.Orientation = Orientation.Horizontal, .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(8, 2, 0, 0),
+                    .Background = Brushes.Transparent, .ToolTip = Strings.T("Report.TotalHint")}
+                Dim name = CreateText(Strings.T("Report.Total"), 13, "SoftTextBrush")
+                name.Margin = New Thickness(0, 0, 5, 0)
+                sum.Children.Add(name)
+                Dim number = CreateText("Ø " & GameVerdict.FormatValue(keys(0), total.Value), 13, "TextBrush")
+                number.FontWeight = FontWeights.SemiBold
+                sum.Children.Add(number)
+                ' In a small window the names of the lines need the room.
+                AddHandler header.SizeChanged, Sub(sender, e) name.Visibility = If(e.NewSize.Width < NarrowHeader, Visibility.Collapsed, Visibility.Visible)
+                DockPanel.SetDock(sum, Dock.Right)
+                header.Children.Add(sum)
+            End If
+            header.Children.Add(heading)
+            content.Children.Add(header)
+            content.Children.Add(graph)
             Dim card = CreateCard(content)
             card.Margin = New Thickness(0, 0, 12, 12)
             grid.Children.Add(card)

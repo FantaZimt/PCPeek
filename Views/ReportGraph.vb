@@ -30,6 +30,9 @@ Namespace Views
         Private ReadOnly _top As Double
         Private _mouseIndex As Integer = -1
 
+        ''' <summary>The mouse also shows the sum of all lines.</summary>
+        Public Property ShowsTotal As Boolean
+
         Public Sub New(lines As IEnumerable(Of ReportLine), stepSeconds As Double, kind As ReadingKind)
             _lines = lines.ToList()
             _stepSeconds = stepSeconds
@@ -120,9 +123,16 @@ Namespace Views
                 context.DrawEllipse(FindBrush(line.BrushKey), Nothing, GetPoint(_mouseIndex, value, area), 3.5, 3.5)
                 parts.Add(If(_lines.Count = 1, "", line.Title & " ") & $"{value:N0} {SensorFormat.Unit(_kind)}")
             Next
-            Dim label = CreateText(String.Join("   ", parts), "TextBrush")
+            Dim label = CreateText(If(ShowsTotal AndAlso parts.Count > 2, DescribeTotal(parts), String.Join("   ", parts)), "TextBrush")
             context.DrawText(label, New Point(Math.Clamp(x - label.Width / 2, area.Left, Math.Max(area.Left, area.Right - label.Width)), 0))
         End Sub
+
+        ' For example "0:40:00   CPU 107 W + GPU 293 W = 400 W".
+        Private Function DescribeTotal(parts As List(Of String)) As String
+            Dim total = _lines.Where(Function(entry) _mouseIndex < entry.Values.Count AndAlso entry.Values(_mouseIndex).HasValue).
+                Sum(Function(entry) Math.Round(entry.Values(_mouseIndex).Value))
+            Return $"{parts(0)}   {String.Join(" + ", parts.Skip(1))} = {total:N0} {SensorFormat.Unit(_kind)}"
+        End Function
 
         Private Function GetPoint(index As Integer, value As Single, area As Rect) As Point
             Return New Point(area.Left + area.Width * index / Math.Max(1, _count - 1), area.Bottom - area.Height * Math.Clamp(value / _top, 0, 1))

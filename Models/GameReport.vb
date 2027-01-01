@@ -34,5 +34,14 @@ Namespace Models
         Public Function Find(key As String) As GameValue
             Return Values.FirstOrDefault(Function(entry) entry.Key = key)
         End Function
+
+        ''' <summary>Average of processor and graphics card together in watts. Nothing unless both were measured.</summary>
+        Public Function GetTotalPower() As Single?
+            Dim processor = Find("cpu.power")
+            Dim graphics = Find("gpu.power")
+            If processor Is Nothing OrElse graphics Is Nothing Then Return Nothing
+            ' Rounded like the single values next to it, so the sum is always right.
+            Return CSng(Math.Round(processor.Average) + Math.Round(graphics.Average))
+        End Function
     End Class
 End Namespace
