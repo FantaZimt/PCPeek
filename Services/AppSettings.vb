@@ -61,6 +61,8 @@ Namespace Services
         Public Property CardColors As New CardColorSettings()
         Public Property TableColors As New TableColorSettings()
         Public Property Heat As New HeatSettings()
+        ''' <summary>Order of the cards on the left of the sensor pages.</summary>
+        Public Property SensorOrder As New GroupOrder()
         ''' <summary>Chosen with the color wheel, newest first.</summary>
         Public Property RecentColors As New List(Of String)()
         Public Property ShowInactive As Boolean
@@ -210,6 +212,8 @@ Namespace Services
             CardColors.Repair()
             If TableColors Is Nothing Then TableColors = New TableColorSettings()
             TableColors.Repair()
+            If SensorOrder Is Nothing Then SensorOrder = New GroupOrder()
+            SensorOrder.Repair()
             If Heat Is Nothing Then Heat = New HeatSettings()
             Heat.Repair()
             AccentColor = If(NormalizeColor(AccentColor), DefaultAccent)

@@ -123,6 +123,7 @@
      <Setter TargetName="Tint" Property="Opacity" Value="0.28"/><Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Background, ElementName=Rail}"/>
      <Setter TargetName="Glyph" Property="Foreground" Value="{Binding Background, ElementName=Rail}"/>
     </DataTrigger>
+    <DataTrigger Binding="{Binding IsDragged}" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/><Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Background, ElementName=Rail}"/></DataTrigger>
    </DataTemplate.Triggers>
   </DataTemplate>
   <!-- The three kinds of lines in the sensor table. -->
@@ -583,7 +584,8 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="232"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <ListBox x:Name="GroupList" Background="Transparent" BorderThickness="0" Padding="0" Focusable="False" Foreground="{DynamicResource TextBrush}" MouseRightButtonUp="Table_RightClick"
        ItemTemplate="{StaticResource GroupTile}" ItemContainerStyle="{StaticResource TreeLine}" HorizontalContentAlignment="Stretch"
-       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"/>
+       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False"
+       PreviewMouseLeftButtonDown="GroupList_MouseDown" PreviewMouseMove="GroupList_MouseMove" PreviewMouseLeftButtonUp="GroupList_MouseUp" LostMouseCapture="GroupList_LostMouseCapture"/>
       <Grid Grid.Column="2">
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
        <!-- The chosen sensor in large. See MainWindow.SensorCard.vb. -->

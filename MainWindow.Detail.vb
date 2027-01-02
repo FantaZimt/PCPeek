@@ -58,6 +58,11 @@ Partial Class MainWindow
 
     Protected Overrides Sub OnPreviewKeyDown(e As KeyEventArgs)
         MyBase.OnPreviewKeyDown(e)
+        If e.Key = Key.Escape AndAlso IsDraggingCard Then
+            EndCardDrag(False)
+            e.Handled = True
+            Return
+        End If
         If e.Key <> Key.Escape OrElse _detailPage = "" Then Return
         CloseDetail()
         e.Handled = True

@@ -2,6 +2,7 @@
 
 - `MainWindow.xaml.vb`: reading loop, navigation, title bar
 - `MainWindow.Table.vb`: groups on the left, table on the right, search, filters, sorting, favorites
+- `MainWindow.Cards.vb`, `Services/GroupOrder.vb`: changing the order of the cards on the left with the mouse
 - `MainWindow.SensorCard.vb`: the chosen sensor above the table, with its graph
 - `MainWindow.Logging.vb`: recording to a file
 - `MainWindow.Options.vb`, `Views/ThemePreview.vb`: settings page, drivers, backup; small picture of each theme

@@ -236,6 +236,7 @@ Namespace Services
             {"Table.Devices", ("{0} devices", "{0} Geräte")},
             {"Table.GraphSpan", ("Last {0} min", "Letzte {0} min")},
             {"Table.Inactive", ("Show inactive ({0})", "Inaktive zeigen ({0})")},
+            {"Table.ResetOrder", ("Standard order of the cards", "Karten wieder normal anordnen")},
             {"Table.InactiveHint", ("Sensors that have only reported 0 or nothing so far", "Sensoren, die bisher nur 0 oder gar nichts gemeldet haben")},
             {"Table.NoMatch", ("No sensor matches your search.", "Kein Sensor passt zu deiner Suche.")},
             {"Table.Empty", ("No sensors to show here.", "Hier gibt es keine Sensoren.")},

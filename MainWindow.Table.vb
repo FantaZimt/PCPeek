@@ -52,6 +52,12 @@ Partial Class MainWindow
     ''' <param name="showsGroup">False leaves the list on the left where it is, because the user has just clicked there.</param>
     Private Sub RebuildTable(startAtTop As Boolean, Optional showsGroup As Boolean = True)
         If Not _isReady OrElse SensorPanel.Visibility <> Visibility.Visible Then Return
+        If IsDraggingCard Then
+            ' The list must not change under the mouse. Letting go catches up on it.
+            If Not startAtTop Then Return
+            EndCardDrag(False)
+        End If
+        _tree.Order = _settings.SensorOrder
         Dim lines = _tree.Build(_sensorsById.Values, _query)
         Dim typeWidth = If(_tree.ShowsType, New GridLength(1.2, GridUnitType.Star), New GridLength(0))
         If Not typeWidth.Equals(Resources("TypeColumn")) Then Resources("TypeColumn") = typeWidth
@@ -177,6 +183,7 @@ Partial Class MainWindow
         reset.IsEnabled = _canReset
         Dim inactive = AddMarkEntry(menu, Strings.T("Table.Inactive", _tree.InactiveCount) & If(_query.ShowInactive, "  ✓", ""), AddressOf ToggleInactive)
         inactive.ToolTip = Strings.T("Table.InactiveHint")
+        If _settings.SensorOrder.IsChanged() Then AddMarkEntry(menu, Strings.T("Table.ResetOrder"), AddressOf ResetCardOrder)
         Return menu
     End Function
 

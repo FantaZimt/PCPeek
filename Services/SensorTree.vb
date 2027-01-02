@@ -65,6 +65,8 @@ Namespace Services
         ' The group the user has clicked, separately for every page and search.
         Private ReadOnly _chosen As New Dictionary(Of String, String)()
 
+        ''' <summary>The order of the cards, chosen by the user.</summary>
+        Public Property Order As New GroupOrder()
         ''' <summary>The list on the left.</summary>
         Public Property Groups As New List(Of TableRow)()
         ''' <summary>The group whose sensors are shown, or Nothing if there are no sensors.</summary>
@@ -85,11 +87,7 @@ Namespace Services
             VisibleCount = visible.Count
             InactiveCount = matching.Where(Function(sensor) Not sensor.IsActive AndAlso Not sensor.IsFavorite).Count()
 
-            Dim devices = visible.
-                GroupBy(Function(sensor) sensor.Reading.HardwareId).
-                OrderBy(Function(device) device.First().Reading.Category).
-                ThenBy(Function(device) device.Min(Function(sensor) sensor.Index)).
-                Select(Function(device) device.ToList()).ToList()
+            Dim devices = GetDevices(visible)
             BuildGroups(devices, visible, view)
 
             Dim lines As New List(Of TableRow)()
@@ -124,6 +122,32 @@ Namespace Services
         Public Sub Choose(heading As HeadingRow, view As TreeQuery)
             _chosen(GetPlace(view)) = heading.Key
         End Sub
+
+        ''' <summary>Remembers a new order of the cards: either of devices, or of the groups of one device.</summary>
+        Public Sub Arrange(headings As List(Of HeadingRow), sensors As IEnumerable(Of SensorModel))
+            If TypeOf headings(0) Is KindRow Then
+                Dim id = headings(0).Sensors(0).Reading.HardwareId
+                Dim kinds = SplitKinds(sensors.Where(Function(sensor) sensor.Reading.HardwareId = id), id).Select(Function(group) group.Key.ToString())
+                Order.Kinds(id) = GroupOrder.Merge(Order.GetKinds(id), kinds, headings.Select(Function(heading) DirectCast(heading, KindRow).Kind.ToString()).ToList())
+            Else
+                Dim devices = GetDevices(sensors).Select(Function(device) device(0).Reading.HardwareId)
+                Order.Devices = GroupOrder.Merge(Order.Devices, devices, headings.Select(Function(heading) heading.Sensors(0).Reading.HardwareId).ToList())
+            End If
+        End Sub
+
+        Private Function GetDevices(sensors As IEnumerable(Of SensorModel)) As List(Of List(Of SensorModel))
+            Dim devices = sensors.
+                GroupBy(Function(sensor) sensor.Reading.HardwareId).
+                OrderBy(Function(device) device.First().Reading.Category).
+                ThenBy(Function(device) device.Min(Function(sensor) sensor.Index)).
+                Select(Function(device) device.ToList())
+            Return GroupOrder.Sort(devices, Order.Devices, Function(device) device(0).Reading.HardwareId)
+        End Function
+
+        Private Function SplitKinds(sensors As IEnumerable(Of SensorModel), deviceId As String) As List(Of IGrouping(Of ReadingKind, SensorModel))
+            Dim kinds = sensors.GroupBy(Function(sensor) sensor.Reading.Kind).OrderBy(Function(group) SensorRules.KindOrder(group.Key))
+            Return GroupOrder.Sort(kinds, Order.GetKinds(deviceId), Function(group) group.Key.ToString())
+        End Function
 
         ''' <summary>The next larger group: from a type to its device, from a device to all devices.</summary>
         Public Function GetParent(heading As HeadingRow) As HeadingRow
@@ -253,7 +277,7 @@ Namespace Services
         ''' <param name="isNested">Whether the group stands below its device on the left. Nothing leaves that as it is.</param>
         Private Function GetKinds(sensors As IReadOnlyList(Of SensorModel), view As TreeQuery, isNested As Boolean?) As List(Of KindRow)
             Dim result As New List(Of KindRow)()
-            For Each group In sensors.GroupBy(Function(sensor) sensor.Reading.Kind).OrderBy(Function(kindGroup) SensorRules.KindOrder(kindGroup.Key))
+            For Each group In SplitKinds(sensors, sensors(0).Reading.HardwareId)
                 Dim kind = group.Key
                 Dim key = $"{GetScope(view)}{sensors(0).Reading.HardwareId}#{kind}"
                 Dim heading = GetRow(key, Function() New KindRow(key, Strings.T("Kind." & kind.ToString()), kind))

@@ -2,6 +2,11 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## 1.23.0 (2027-01-02)
+
+### Neu
+- **Karten verschieben:** Auf den Sensor-Seiten ordnest du die Karten links mit der Maus. Geräte tauschen untereinander den Platz, Gruppen wie Temperatur oder Takt innerhalb ihres Geräts. PCPeek merkt sich die Reihenfolge, und im Menü mit den drei Punkten stellst du die normale wieder her.
+
 ## 1.22.3 (2027-01-02)
 
 ### Behoben

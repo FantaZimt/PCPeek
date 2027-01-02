@@ -32,6 +32,7 @@ Namespace Models
 
         Private _isSelected As Boolean
         Private _part As String = ""
+        Private _isDragged As Boolean
         Private _summary As String = ""
         Private _count As Integer
         Private _favorites As FavoriteShare
@@ -73,6 +74,16 @@ Namespace Models
             End Get
             Set(newValue As Boolean)
                 SetField(_isSelected, newValue)
+            End Set
+        End Property
+
+        ''' <summary>True while the mouse moves this entry to another place.</summary>
+        Public Property IsDragged As Boolean
+            Get
+                Return _isDragged
+            End Get
+            Set(newValue As Boolean)
+                SetField(_isDragged, newValue)
             End Set
         End Property
 

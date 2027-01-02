@@ -2,6 +2,11 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 1.23.0 (2027-01-02)
+
+### New
+- **Move the cards:** On the sensor pages, you can arrange the cards on the left with the mouse. Devices change places with each other, groups such as temperature or clock within their device. PCPeek remembers the order, and the menu with the three dots brings back the standard one.
+
 ## 1.22.3 (2027-01-02)
 
 ### Fixed
