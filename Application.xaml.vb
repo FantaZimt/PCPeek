@@ -27,6 +27,14 @@ Class Application
             Shutdown()
             Return
         End If
+        ' A new version that was just put in place is not an interrupted one.
+        Dim recovery = If(e.Args.Contains(UpdatedArgument), UpdateRecovery.NotNeeded, UpdateInstaller.Recover(AppContext.BaseDirectory))
+        If recovery <> UpdateRecovery.NotNeeded Then
+            ReleaseInstance()
+            If recovery = UpdateRecovery.Restored Then StartProgram(e.Args.Union({UpdateFailedArgument}).ToArray())?.Dispose()
+            Shutdown()
+            Return
+        End If
 
         Dim window As New MainWindow()
         MainWindow = window
@@ -38,6 +46,7 @@ Class Application
 
     Private Shared Sub FinishUpdate(window As MainWindow, arguments As String())
         If arguments.Contains(UpdatedArgument) Then
+            UpdateInstaller.Confirm(AppContext.BaseDirectory)
             Dim ready As EventWaitHandle = Nothing
             If EventWaitHandle.TryOpenExisting(ReadySignalName, ready) Then
                 ready.Set()

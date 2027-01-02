@@ -48,7 +48,7 @@ Namespace Services
 {"Update.Help.Swap", ("Install and restart", "Installieren und neu starten")},
 {"Update.Help.SwapHint", ("PCPeek replaces its files and restarts. Your settings are kept. While a game is running, you can have this done after the game.", "PCPeek tauscht seine Dateien aus und startet neu. Deine Einstellungen bleiben erhalten. Läuft gerade ein Spiel, geht das auch erst danach.")},
 {"Update.Help.Return", ("If something goes wrong", "Falls etwas schiefgeht")},
-{"Update.Help.ReturnHint", ("If the new version does not start, PCPeek brings the old one back.", "Startet die neue Version nicht, holt PCPeek die alte zurück.")},
+{"Update.Help.ReturnHint", ("If the new version does not start, PCPeek brings the old one back. If the power fails in the middle of the exchange, PCPeek tidies up at the next start.", "Startet die neue Version nicht, holt PCPeek die alte zurück. Fällt mitten im Austausch der Strom aus, räumt PCPeek beim nächsten Start auf.")},
 {"Update.Help.Manual", ("If you prefer to download updates yourself, the click only opens the page on GitHub. PCPeek does not check the signature then.", "Lädst du Updates lieber selbst herunter, öffnet der Klick nur die Seite auf GitHub. Die Signatur prüft PCPeek dann nicht.")},
             {"Update.Check", ("Check for updates", "Auf Updates prüfen")},
             {"Update.Download", ("Download", "Herunterladen")},

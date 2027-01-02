@@ -15,7 +15,7 @@
 - `Services/UpdateChecker.vb`: asks GitHub for the newest version; the links to the project are here too
 - `MainWindow.Notices.vb`: boxes at the top of the detail pages that say what is wrong, where and why
 - `Services/UpdateSource.vb`: loads an update and checks its signature; the public key is here, the secret one is not on GitHub
-- `Services/UpdateInstaller.vb`, `Application.xaml.vb`: exchange the files, start the new version and bring the old one back if that fails
+- `Services/UpdateInstaller.vb`, `Application.xaml.vb`: exchange the files, start the new version and bring the old one back if that fails or the PC goes off in between
 - `Services/Autostart.vb`: start with Windows through the task "PCPeek" in the Task Scheduler
 - `MainWindow.Benchmarks.vb`, `Benchmarks/`: benchmarks (the times are at the top of each file); history in `%LocalAppData%\PCPeek\benchmarks.json`
 - `Benchmarks/CpuBenchmark.vb`, `RayPicture.vb`, `RayScene.vb`, `RayTracer.vb`: CPU test, calculates a 3D picture that gets sharper and sharper
