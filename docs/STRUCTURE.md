@@ -23,7 +23,7 @@
 - `Benchmarks/GpuBenchmark.vb`, `CityScene.vb`, `CityShaders.vb`, `OpenGl.vb`: GPU test, flight through a city with FPS, always in 2560 × 1440
 - `Assets/`: pictures for the benchmark page, made by the tests themselves
 - `MainWindow.Games.vb`, `Services/GameFinder.vb`, `Services/GameSession.vb`, `Services/FrameRecord.vb`, `Services/GameLimits.vb`: recognizes games and collects values while they run
-- `Services/GameReports.vb`, `Services/GameVerdict.vb`, `Models/GameReport.vb`, `Views/ReportView.vb`, `Views/ReportGraph.vb`: finished game reports, stored in `%LocalAppData%\PCPeek\games`
+- `Services/GameReports.vb`, `Services/GameVerdict.vb`, `Models/GameReport.vb`, `Views/ReportView.vb`, `Views/ReportGraph.vb`, `Views/CheckEntry.vb`: finished reports of games and benchmarks, stored in `%LocalAppData%\PCPeek\games`
 - `MainWindow.Frames.vb`, `Services/FrameMeter.vb`, `Services/FrameStatistics.vb`: FPS and latency through PresentMon
 - `MainWindow.Drives.vb`, `Services/DriveReader.vb`, `Services/SmartNames.vb`: SMART values of drives
 - `MainWindow.Alerts.vb`, `Services/AlertMonitor.vb`, `Views/AlertWindow.xaml`, `Views/AlertCard.xaml`: warnings

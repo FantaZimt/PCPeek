@@ -326,7 +326,8 @@
        </DockPanel>
        <TextBlock x:Name="SidebarStatus" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
        <TextBlock x:Name="SidebarRecording" Visibility="Collapsed" Text="{DynamicResource Status.Recording}" FontSize="11" Foreground="{DynamicResource AccentBrush}" Margin="0,5,0,0"/>
-       <TextBlock x:Name="SidebarGame" Visibility="Collapsed" Text="{DynamicResource Status.Game}" FontSize="11" Foreground="{DynamicResource AccentBrush}" Margin="0,5,0,0"/>
+       <TextBlock x:Name="SidebarGame" Visibility="Collapsed" FontSize="11" Foreground="{DynamicResource AccentBrush}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+       <TextBlock x:Name="SidebarBenchmark" Visibility="Collapsed" FontSize="11" Foreground="{DynamicResource AccentBrush}" Margin="0,5,0,0" TextWrapping="Wrap"/>
        <Button x:Name="SidebarUpdate" Visibility="Collapsed" Style="{StaticResource PlainButton}" ToolTip="{DynamicResource Update.ShowHint}" HorizontalAlignment="Left" Margin="0,5,0,0" Click="SidebarUpdate_Click">
         <TextBlock x:Name="SidebarUpdateText" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
        </Button>
@@ -912,7 +913,18 @@
     <Grid x:Name="ReportsArea" Grid.Row="1">
      <Grid.ColumnDefinitions><ColumnDefinition Width="216"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="8">
-      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="ReportList"/></ScrollViewer>
+      <DockPanel>
+       <Button x:Name="ReportSelect" DockPanel.Dock="Bottom" Style="{StaticResource ActionButton}" Content="{DynamicResource Report.Select}" Margin="0,8,0,0" Click="ReportSelect_Click"/>
+       <StackPanel x:Name="ReportSelectArea" DockPanel.Dock="Bottom" Visibility="Collapsed" Margin="0,8,0,0">
+        <Grid Margin="0,0,0,8">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+         <Button x:Name="ReportSelectAll" Style="{StaticResource ActionButton}" Padding="4,0" Click="ReportSelectAll_Click"/>
+         <Button Grid.Column="2" Style="{StaticResource ActionButton}" Padding="4,0" Content="{DynamicResource Report.SelectCancel}" Click="ReportSelectCancel_Click"/>
+        </Grid>
+        <Button x:Name="ReportDeleteMany" Style="{StaticResource AccentButton}" Click="ReportDeleteMany_Click"/>
+       </StackPanel>
+       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="ReportList"/></ScrollViewer>
+      </DockPanel>
      </Border>
      <Grid Grid.Column="2">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>

@@ -28,7 +28,7 @@
 |---|---|
 | 📊 **Dashboard** | Large tiles with graphs. One click opens the detailed page. |
 | 🌡️ **Sensors** | Current value, minimum, average and maximum, with search, filters and favorites. |
-| 🎮 **Game reports** | Shows FPS, temperatures and anything unusual after you have played. |
+| 🎮 **Game reports** | Shows FPS, temperatures and anything unusual after you have played. Benchmarks get a report too. |
 | 🖥️ **HUD** | Displays your values on top of the game. |
 | 🏁 **Benchmarks** | Tests for processor, graphics card and drives, plus stress tests. |
 | 🔔 **Warnings** | Tells you when a value goes above or below your limit. |

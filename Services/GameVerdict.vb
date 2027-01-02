@@ -12,6 +12,10 @@ Namespace Services
 
         Public Function Judge(report As GameReport) As List(Of (Tone As ChipTone, Text As String))
             Dim lines As New List(Of (Tone As ChipTone, Text As String))()
+            If report.Benchmark.HasValue Then
+                JudgeBenchmark(lines, report)
+                Return lines
+            End If
             AddHeat(lines, report.GraphicsHeatShare, "Graphics")
             AddHeat(lines, report.ProcessorHeatShare, "Processor")
 
@@ -32,6 +36,40 @@ Namespace Services
             Return lines.OrderBy(Function(line) If(line.Tone = ChipTone.Attention, 0, If(line.Tone = ChipTone.Good, 1, 2))).ToList()
         End Function
 
+        ' Only what belongs to the tested part. Memory and idle parts say nothing here.
+        Private Sub JudgeBenchmark(lines As List(Of (Tone As ChipTone, Text As String)), report As GameReport)
+            Dim errors = report.Results.FirstOrDefault(Function(entry) entry.Key = "stress.errors")
+            If errors IsNot Nothing AndAlso errors.Value > 0 Then lines.Add((ChipTone.Attention, Strings.T("Bench.StressErrors", errors.Value.ToString("N0"))))
+            If report.Benchmark.Value = BenchmarkKind.Cpu Then AddHeat(lines, report.ProcessorHeatShare, "Processor")
+            If report.Benchmark.Value <> BenchmarkKind.Gpu Then Return
+            AddHeat(lines, report.GraphicsHeatShare, "Graphics")
+            If report.GraphicsPowerShare.GetValueOrDefault() >= 0.1 Then lines.Add((ChipTone.Neutral, Strings.T("Report.PowerLimit", report.GraphicsPowerShare.Value.ToString("P0"))))
+        End Sub
+
+        ''' <summary>Name of the game, or of the benchmark in the current language.</summary>
+        Public Function GetTitle(report As GameReport) As String
+            Return If(report.Benchmark.HasValue, GetTitle(report.Benchmark.Value, report.IsStressTest), report.Game)
+        End Function
+
+        Public Function GetTitle(kind As BenchmarkKind, isStressTest As Boolean) As String
+            Return Strings.T($"Report.{If(isStressTest, "Stress", "Bench")}.{kind}")
+        End Function
+
+        ''' <summary>Date, duration and, for a benchmark, what was tested.</summary>
+        Public Function DescribeTime(report As GameReport) As String
+            Dim duration = BenchmarkHistory.FormatTime(TimeSpan.FromSeconds(report.PlayedSeconds))
+            If Not report.Benchmark.HasValue Then Return $"{report.StartedAt:g}  ·  {Strings.T("Report.Played")} {duration}"
+            Return $"{report.StartedAt:g}  ·  {Strings.T("Report.Duration")} {duration}  ·  {SensorNames.Display(report.Device)}"
+        End Function
+
+        ''' <summary>Fills in the texts of the benchmark results.</summary>
+        ''' <param name="previous">The report to compare with, or Nothing.</param>
+        Public Sub DescribeResults(report As GameReport, previous As GameReport)
+            ' Stress tests can have any length, so they are not compared.
+            Dim before = If(previous Is Nothing OrElse report.IsStressTest, Nothing, New BenchmarkResult() With {.Values = previous.Results})
+            BenchmarkHistory.Describe(report.Results, before)
+        End Sub
+
         Private Sub AddHeat(lines As List(Of (Tone As ChipTone, Text As String)), share As Double?, part As String)
             If Not share.HasValue Then Return
             If share.Value >= NoticeableShare Then
@@ -44,15 +82,20 @@ Namespace Services
         ''' <summary>Everything as text, to share or to keep.</summary>
         Public Function Describe(report As GameReport) As String
             Dim lines As New List(Of String) From {
-                report.Game, $"{report.StartedAt:g}  ·  {Strings.T("Report.Played")} {BenchmarkHistory.FormatTime(TimeSpan.FromSeconds(report.PlayedSeconds))}", ""}
-            If report.AverageFps.HasValue Then lines.Add($"{Strings.T("Report.Fps")}: {report.AverageFps.Value:N0}")
-            If report.LowFps.HasValue Then lines.Add($"{Strings.T("Metric.game.low")}: {report.LowFps.Value:N0}")
+                GetTitle(report), DescribeTime(report), ""}
+            If report.Benchmark.HasValue Then
+                DescribeResults(report, Nothing)
+                lines.AddRange(report.Results.Select(Function(entry) $"{entry.Label}: {entry.Text}"))
+                lines.Add("")
+            End If
+            If report.AverageFps.HasValue AndAlso Not report.Benchmark.HasValue Then lines.Add($"{Strings.T("Report.Fps")}: {report.AverageFps.Value:N0}")
+            If report.LowFps.HasValue AndAlso Not report.Benchmark.HasValue Then lines.Add($"{Strings.T("Metric.game.low")}: {report.LowFps.Value:N0}")
             For Each entry In report.Values
                 lines.Add($"{Strings.T("Metric." & entry.Key)}: Ø {FormatValue(entry.Key, entry.Average)}, max. {FormatValue(entry.Key, entry.Highest)}")
             Next
             lines.Add("")
             lines.AddRange(Judge(report).Select(Function(line) "- " & line.Text))
-            Return String.Join(vbCrLf, lines)
+            Return String.Join(vbCrLf, lines).TrimEnd()
         End Function
 
         ''' <param name="key">For example "gpu.temperature".</param>

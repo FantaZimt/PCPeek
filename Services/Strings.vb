@@ -666,13 +666,15 @@ Namespace Services
 {"Detail.Sensors", ("Sensors  ›", "Sensoren  ›")},
 {"Detail.SensorsHint", ("All sensors of this area as a table", "Alle Sensoren dieses Bereichs als Tabelle")},
 {"Page.Games", ("Game reports", "Spielberichte")},
-{"Sub.Games", ("How your PC did while you were playing.", "Wie sich dein PC beim Spielen geschlagen hat.")},
-{"Status.Game", ("Game report running", "Spielbericht läuft")},
-{"Report.State.Running", ("{0}  ·  {1}", "{0}  ·  {1}")},
+{"Sub.Games", ("How your PC did in games and benchmarks.", "Wie sich dein PC in Spielen und Benchmarks geschlagen hat.")},
+{"Status.Game", ("Game report running  ·  {0}", "Spielbericht läuft  ·  {0}")},
+{"Status.Benchmark", ("{0}  ·  {1}", "{0}  ·  {1}")},
+{"Report.State.Running", ("{0}  ·  running for {1}", "{0}  ·  läuft seit {1}")},
 {"Report.State.Waiting", ("Waiting for the game", "Warte auf das Spiel")},
 {"Report.State.Automatic", ("Automatic is on", "Automatik ist an")},
 {"Report.State.Off", ("No report is running", "Es läuft kein Bericht")},
-{"Report.Hint.Running", ("Is being recorded. The report appears when the game is closed. Only the time the game is in front counts.", "Wird aufgezeichnet. Der Bericht kommt, sobald das Spiel beendet ist. Gezählt wird nur, solange das Spiel im Vordergrund ist.")},
+{"Report.Hint.Running", ("Recorded so far: {0}. Only the time the game is in front counts. The report appears when the game is closed.", "Aufgezeichnet: {0}. Gezählt wird nur, solange das Spiel im Vordergrund ist. Der Bericht kommt, sobald das Spiel beendet ist.")},
+{"Report.Hint.Benchmark", ("The report appears as soon as the test is finished.", "Der Bericht kommt, sobald der Test fertig ist.")},
 {"Report.Hint.Waiting", ("Switch to your game now. Recording starts after a few seconds.", "Wechsle jetzt in dein Spiel. Nach ein paar Sekunden geht es los.")},
 {"Report.Hint.Automatic", ("Just start a game. If one is not recognized, start the report by hand.", "Starte einfach ein Spiel. Falls eins nicht erkannt wird, starte den Bericht von Hand.")},
 {"Report.Hint.Off", ("Start a report by hand, or switch on the automatic below.", "Starte einen Bericht von Hand oder schalte unten die Automatik ein.")},
@@ -688,9 +690,23 @@ Namespace Services
 {"Report.TooShort", ("{0} was only played for a moment, so there is no report.", "{0} lief nur kurz, deshalb gibt es keinen Bericht.")},
 {"Report.NotSaved", ("The report could not be saved: {0}", "Der Bericht ließ sich nicht speichern: {0}")},
 {"Report.Ready", ("Game report ready", "Spielbericht fertig")},
-{"Report.Empty", ("No reports yet. The first one appears here after playing.", "Noch keine Berichte. Der erste erscheint hier nach dem Spielen.")},
+{"Report.Empty", ("No reports yet. The first one appears here after playing or after a benchmark.", "Noch keine Berichte. Der erste erscheint hier nach dem Spielen oder nach einem Benchmark.")},
 {"Report.Delete", ("Delete", "Löschen")},
 {"Report.DeleteSure", ("Really delete?", "Wirklich löschen?")},
+{"Report.Select", ("Delete several", "Mehrere löschen")},
+{"Report.SelectAll", ("All", "Alle")},
+{"Report.SelectNone", ("None", "Keine")},
+{"Report.SelectCancel", ("Cancel", "Abbrechen")},
+{"Report.DeleteMany", ("Delete {0}", "{0} löschen")},
+{"Report.DeleteManySure", ("Really delete {0}?", "Wirklich {0} löschen?")},
+{"Report.Bench.Cpu", ("CPU benchmark", "CPU-Benchmark")},
+{"Report.Bench.Gpu", ("GPU benchmark", "GPU-Benchmark")},
+{"Report.Bench.Drive", ("Drive benchmark", "Laufwerk-Benchmark")},
+{"Report.Stress.Cpu", ("CPU stress test", "CPU-Stresstest")},
+{"Report.Stress.Gpu", ("GPU stress test", "GPU-Stresstest")},
+{"Report.Duration", ("duration", "Dauer")},
+{"Report.Change", ("{0} to last time", "{0} zum letzten Mal")},
+{"Report.BenchSaved", ("The report is on the page with the game reports.", "Der Bericht dazu steht bei den Spielberichten.")},
 {"Report.Copy", ("Copy", "Kopieren")},
 {"Report.Played", ("played", "gespielt")},
 {"Report.Fps", ("Average FPS", "FPS im Schnitt")},
@@ -698,6 +714,7 @@ Namespace Services
 {"Report.LowHint", ("99 % are faster", "99 % sind schneller")},
 {"Report.Max.gpu.temperature", ("Hottest GPU", "GPU maximal")},
 {"Report.Max.cpu.temperature", ("Hottest CPU", "CPU maximal")},
+{"Report.Max.drive.temperature", ("Hottest drive", "Laufwerk maximal")},
 {"Report.Attention", ("This stood out", "Das ist aufgefallen")},
 {"Report.Fine", ("At a glance", "Auf einen Blick")},
 {"Report.Values", ("All values", "Alle Werte")},
@@ -724,6 +741,10 @@ Namespace Services
                 Return Texts.Keys
             End Get
         End Property
+
+        Public Function Has(key As String) As Boolean
+            Return Texts.ContainsKey(key)
+        End Function
 
         Public Function T(key As String) As String
             Dim text = Texts(key)

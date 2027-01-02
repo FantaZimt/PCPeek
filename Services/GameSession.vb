@@ -1,15 +1,17 @@
 Imports PCPeek.Models
 
 Namespace Services
-    ''' <summary>Collects everything for the report while a game is running.</summary>
+    ''' <summary>Collects everything for the report while a game or a benchmark is running.</summary>
     Public NotInheritable Class GameSession
         ''' <summary>In the order of the report. The same names as in the HUD.</summary>
         Public Shared ReadOnly ValueKeys As String() = {
             "cpu.temperature", "cpu.load", "cpu.clock", "cpu.power",
-            "gpu.temperature", "gpu.load", "gpu.clock", "gpu.power", "gpu.memory", "ram.load"}
+            "gpu.temperature", "gpu.load", "gpu.clock", "gpu.power", "gpu.memory", "ram.load", DriveKey}
         Private Shared ReadOnly GraphKeys As String() = {
-            "game.fps", "cpu.temperature", "gpu.temperature", "cpu.load", "gpu.load", "cpu.power", "gpu.power"}
+            "game.fps", "cpu.temperature", "gpu.temperature", "cpu.load", "gpu.load", "cpu.power", "gpu.power", DriveKey}
 
+        Private Const FpsKey As String = "game.fps"
+        Private Const DriveKey As String = "drive.temperature"
         Private Const ShortestStep As Double = 2
         ''' <summary>When a graph gets longer than this, every two points become one.</summary>
         Private Const MostPoints As Integer = 480
@@ -20,6 +22,7 @@ Namespace Services
         Private ReadOnly _graphicsHeat As New Share()
         Private ReadOnly _graphicsPower As New Share()
         Private ReadOnly _processorHeat As New Share()
+        Private ReadOnly _watch As Stopwatch = Stopwatch.StartNew()
         Private _step As Double = ShortestStep
         Private _currentSeconds As Double
 
@@ -40,6 +43,20 @@ Namespace Services
         Public ReadOnly Property IsAutomatic As Boolean
         Public ReadOnly Property Frames As FrameRecord
         Public Property PlayedSeconds As Double
+
+        ''' <summary>Since the start, also while the game is in the background.</summary>
+        Public ReadOnly Property Elapsed As TimeSpan
+            Get
+                Return _watch.Elapsed
+            End Get
+        End Property
+
+        ''' <summary>A benchmark measures its FPS itself, and PresentMon would see another program.</summary>
+        Public Property IsBenchmark As Boolean
+        ''' <summary>Only for a benchmark: what its picture reaches at this moment.</summary>
+        Public Property BenchmarkFps As Single?
+        ''' <summary>Only for a benchmark: temperature of the tested drive.</summary>
+        Public Property DriveTemperature As Single?
 
         ''' <param name="seconds">Time since the last measurement.</param>
         Public Sub Add(snapshot As MetricSnapshot, limits As LimitState, seconds As Double)
@@ -73,8 +90,14 @@ Namespace Services
             Return report
         End Function
 
-        Private Shared Sub AddTo(target As Dictionary(Of String, Total), key As String, snapshot As MetricSnapshot, seconds As Double)
-            Dim value = snapshot.Find(MetricSnapshot.Prefix & key)?.Value
+        Private Function FindValue(key As String, snapshot As MetricSnapshot) As Single?
+            If key = DriveKey Then Return DriveTemperature
+            If key = FpsKey AndAlso IsBenchmark Then Return BenchmarkFps
+            Return snapshot.Find(MetricSnapshot.Prefix & key)?.Value
+        End Function
+
+        Private Sub AddTo(target As Dictionary(Of String, Total), key As String, snapshot As MetricSnapshot, seconds As Double)
+            Dim value = FindValue(key, snapshot)
             If Not value.HasValue OrElse Not Single.IsFinite(value.Value) Then Return
             Dim total As Total = Nothing
             If Not target.TryGetValue(key, total) Then

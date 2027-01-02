@@ -21,6 +21,10 @@ Namespace Services
                     ' The files can be edited by hand, so nothing in them is taken for granted.
                     If report Is Nothing OrElse String.IsNullOrEmpty(report.Game) OrElse report.Values Is Nothing OrElse report.Series Is Nothing Then Continue For
                     report.Values.RemoveAll(Function(entry) entry Is Nothing)
+                    ' The app could not name unknown benchmarks or results.
+                    If report.Benchmark.HasValue AndAlso Not [Enum].IsDefined(report.Benchmark.Value) Then Continue For
+                    If report.Results Is Nothing Then report.Results = New List(Of BenchmarkValue)()
+                    report.Results.RemoveAll(Function(entry) entry Is Nothing OrElse Not Strings.Has("Bench." & entry.Key))
                     report.FilePath = file
                     Items.Add(report)
                 Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is JsonException OrElse TypeOf ex Is UnauthorizedAccessException

@@ -28,7 +28,7 @@
 |---|---|
 | 📊 **Übersicht** | Große Kacheln mit Verlauf. Ein Klick öffnet die ausführliche Seite. |
 | 🌡️ **Sensoren** | Aktueller Wert, Minimum, Schnitt und Maximum, mit Suche, Filtern und Favoriten. |
-| 🎮 **Spielberichte** | Zeigt nach dem Spielen FPS, Temperaturen und was aufgefallen ist. |
+| 🎮 **Spielberichte** | Zeigt nach dem Spielen FPS, Temperaturen und was aufgefallen ist. Auch Benchmarks bekommen einen Bericht. |
 | 🖥️ **HUD** | Blendet deine Werte über dem Spiel ein. |
 | 🏁 **Benchmarks** | Tests für Prozessor, Grafikkarte und Laufwerke, dazu Stresstests. |
 | 🔔 **Warnungen** | Meldet sich, wenn ein Wert über oder unter deiner Grenze liegt. |

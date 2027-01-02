@@ -9,7 +9,7 @@ Namespace Models
         Public Property Highest As Single
     End Class
 
-    ''' <summary>Summary of one game from start to end. Nothing means: not measured.</summary>
+    ''' <summary>Summary of one game or one benchmark from start to end. Nothing means: not measured.</summary>
     Public NotInheritable Class GameReport
         Public Property Game As String = ""
         Public Property StartedAt As Date
@@ -25,6 +25,14 @@ Namespace Models
         ''' <summary>Time between two points of the graphs.</summary>
         Public Property StepSeconds As Double
         Public Property Series As New Dictionary(Of String, List(Of Single?))()
+
+        ''' <summary>Only for a benchmark or stress test; Nothing for a game.</summary>
+        Public Property Benchmark As BenchmarkKind?
+        Public Property IsStressTest As Boolean
+        ''' <summary>The tested processor, graphics card or drive.</summary>
+        Public Property Device As String = ""
+        ''' <summary>What the benchmark has measured.</summary>
+        Public Property Results As New List(Of BenchmarkValue)()
 
         ''' <summary>Where the report is stored.</summary>
         <JsonIgnore>

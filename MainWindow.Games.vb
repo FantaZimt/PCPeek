@@ -19,6 +19,8 @@ Partial Class MainWindow
     Private _lastTrackedAt As Date
     Private _shownReport As GameReport
     Private _gameMessage As String = ""
+    ' The reports marked for deletion. Nothing while none are being chosen.
+    Private _markedReports As HashSet(Of GameReport)
 
     ' The program in front. Path and name are only looked up when it changes.
     Private _frontId As Integer
@@ -84,10 +86,14 @@ Partial Class MainWindow
         _gameMessage = ""
         _frontSeconds = 0
         _session = New GameSession(processId, name, Date.Now, isAutomatic)
-        _limits = New GameLimits(_facts.FindGraphics(SensorPicker.MainGpu(_readings).FirstOrDefault()?.Hardware)?.Name)
+        _limits = CreateLimits()
         _frameMeter.Record = _session.Frames
         If _settings.ReportPopup Then ShowInformation(New AlertMessage() With {.IsInformation = True, .Title = name, .Detail = Strings.T("Report.Started")})
     End Sub
+
+    Private Function CreateLimits() As GameLimits
+        Return New GameLimits(_facts.FindGraphics(SensorPicker.MainGpu(_readings).FirstOrDefault()?.Hardware)?.Name)
+    End Function
 
     Private Sub ShowInformation(message As AlertMessage)
         If _alertWindow Is Nothing Then _alertWindow = New Views.AlertWindow()
@@ -136,17 +142,31 @@ Partial Class MainWindow
     End Function
 
     Private Sub OpenGames()
+        _markedReports = Nothing
         ShowGameState()
         ShowReports()
     End Sub
 
     Private Sub ShowGameState()
         SidebarGame.Visibility = VisibleIf(_session IsNot Nothing)
+        If _session IsNot Nothing Then SidebarGame.Text = Strings.T("Status.Game", BenchmarkHistory.FormatTime(_session.Elapsed))
+        SidebarBenchmark.Visibility = VisibleIf(IsBenchmarkRunning)
+        If IsBenchmarkRunning Then SidebarBenchmark.Text = Strings.T("Status.Benchmark", GameVerdict.GetTitle(_benchmarkKind, _stress IsNot Nothing), BenchmarkHistory.FormatTime(_benchmarkWatch.Elapsed))
         If GamesPanel.Visibility <> Visibility.Visible Then Return
+        ' A game is more important: its report can be ended here.
+        Dim isBenchmark = IsBenchmarkRunning AndAlso _session Is Nothing AndAlso Not _isWaitingForGame
         Dim state = If(_session IsNot Nothing, "Running", If(_isWaitingForGame, "Waiting", If(_settings.ReportsAutomatically, "Automatic", "Off")))
-        GameStateTitle.Text = If(_session Is Nothing, Strings.T("Report.State." & state), Strings.T("Report.State.Running", _session.Name, BenchmarkHistory.FormatTime(TimeSpan.FromSeconds(_session.PlayedSeconds))))
-        GameStateHint.Text = If(_gameMessage <> "", _gameMessage, Strings.T("Report.Hint." & state))
-        GameStateDot.SetResourceReference(Shapes.Shape.FillProperty, If(_session IsNot Nothing, "AccentBrush", If(state = "Off", "StrongLineBrush", "SuccessBrush")))
+        If _session IsNot Nothing Then
+            GameStateTitle.Text = Strings.T("Report.State.Running", _session.Name, BenchmarkHistory.FormatTime(_session.Elapsed))
+            GameStateHint.Text = Strings.T("Report.Hint.Running", BenchmarkHistory.FormatTime(TimeSpan.FromSeconds(_session.PlayedSeconds)))
+        ElseIf isBenchmark Then
+            GameStateTitle.Text = Strings.T("Report.State.Running", GameVerdict.GetTitle(_benchmarkKind, _stress IsNot Nothing), BenchmarkHistory.FormatTime(_benchmarkWatch.Elapsed))
+            GameStateHint.Text = Strings.T("Report.Hint.Benchmark")
+        Else
+            GameStateTitle.Text = Strings.T("Report.State." & state)
+            GameStateHint.Text = If(_gameMessage <> "", _gameMessage, Strings.T("Report.Hint." & state))
+        End If
+        GameStateDot.SetResourceReference(Shapes.Shape.FillProperty, If(_session IsNot Nothing OrElse isBenchmark, "AccentBrush", If(state = "Off", "StrongLineBrush", "SuccessBrush")))
         GameButton.Content = Strings.T("Report.Button." & If(state = "Automatic", "Off", state))
         GamesMissing.Visibility = VisibleIf(_frameMeter.State = FrameMeterState.NotInstalled)
     End Sub
@@ -158,6 +178,7 @@ Partial Class MainWindow
         For Each report In reports.Items
             ReportList.Children.Add(CreateReportEntry(report))
         Next
+        ShowMarkedReports()
         Dim hasReports = reports.Items.Count > 0
         ReportsEmpty.Visibility = VisibleIf(Not hasReports)
         ReportsArea.Visibility = VisibleIf(hasReports)
@@ -165,7 +186,7 @@ Partial Class MainWindow
     End Sub
 
     Private Function CreateReportEntry(report As GameReport) As RadioButton
-        Dim title As New TextBlock() With {.Text = report.Game, .FontWeight = FontWeights.SemiBold, .TextTrimming = TextTrimming.CharacterEllipsis}
+        Dim title As New TextBlock() With {.Text = GameVerdict.GetTitle(report), .FontWeight = FontWeights.SemiBold, .TextTrimming = TextTrimming.CharacterEllipsis}
         Dim fps As New TextBlock() With {
             .Text = If(report.AverageFps.HasValue, $"{report.AverageFps.Value:N0} FPS", ""), .FontSize = 12, .Margin = New Thickness(8, 0, 0, 0), .VerticalAlignment = VerticalAlignment.Center}
         fps.SetResourceReference(TextBlock.ForegroundProperty, "SoftTextBrush")
@@ -180,8 +201,9 @@ Partial Class MainWindow
         Dim content As New StackPanel()
         content.Children.Add(firstLine)
         content.Children.Add(details)
+        If _markedReports IsNot Nothing Then Return CreateMarkEntry(report, content, $"{title.Text}, {details.Text}")
         Dim entry As New RadioButton() With {.Style = DirectCast(FindResource("NavButton"), Style), .GroupName = "Report", .Content = content, .IsChecked = report Is _shownReport}
-        Automation.AutomationProperties.SetName(entry, $"{report.Game}, {details.Text}, {fps.Text}")
+        Automation.AutomationProperties.SetName(entry, $"{title.Text}, {details.Text}, {fps.Text}")
         AddHandler entry.Checked, Sub()
                                       _shownReport = report
                                       ShowReport()
@@ -189,13 +211,54 @@ Partial Class MainWindow
         Return entry
     End Function
 
+    ''' <summary>An entry with a box in front of it, to choose several reports.</summary>
+    Private Function CreateMarkEntry(report As GameReport, content As UIElement, name As String) As RadioButton
+        Dim box As New TextBlock() With {
+            .FontFamily = New FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), .FontSize = 15, .Margin = New Thickness(0, 0, 10, 0), .VerticalAlignment = VerticalAlignment.Center}
+        Dim row As New DockPanel()
+        row.Children.Add(box)
+        row.Children.Add(content)
+        Dim entry As New Views.CheckEntry() With {.Style = DirectCast(FindResource("NavButton"), Style), .Content = row, .IsChecked = _markedReports.Contains(report)}
+        Automation.AutomationProperties.SetName(entry, name)
+        Dim showBox = Sub()
+                          box.Text = ChrW(If(entry.IsChecked.GetValueOrDefault(), &HE73A, &HE739))
+                          box.SetResourceReference(TextBlock.ForegroundProperty, If(entry.IsChecked.GetValueOrDefault(), "AccentBrush", "MutedBrush"))
+                      End Sub
+        showBox()
+        AddHandler entry.Click, Sub()
+                                    If entry.IsChecked.GetValueOrDefault() Then _markedReports.Add(report) Else _markedReports.Remove(report)
+                                    showBox()
+                                    ShowMarkedReports()
+                                    ' So it is clear what would be deleted.
+                                    _shownReport = report
+                                    ShowReport()
+                                End Sub
+        Return entry
+    End Function
+
+    ''' <summary>The buttons below the list. Every change takes the question before deleting back.</summary>
+    Private Sub ShowMarkedReports()
+        Dim isMarking = _markedReports IsNot Nothing
+        Dim reports = GetReports().Items
+        ReportSelect.Visibility = VisibleIf(Not isMarking AndAlso reports.Count > 1)
+        ReportSelectArea.Visibility = VisibleIf(isMarking)
+        ReportDelete.Visibility = VisibleIf(Not isMarking)
+        If Not isMarking Then Return
+        ' The oldest report may have made room for a new one in the meantime.
+        _markedReports.IntersectWith(reports)
+        ReportSelectAll.Content = Strings.T(If(_markedReports.Count = reports.Count, "Report.SelectNone", "Report.SelectAll"))
+        ReportDeleteMany.IsEnabled = _markedReports.Count > 0
+        ReportDeleteMany.Tag = Nothing
+        ReportDeleteMany.Content = Strings.T("Report.DeleteMany", _markedReports.Count)
+    End Sub
+
     Private Sub ShowReport()
         ReportDelete.Content = Strings.T("Report.Delete")
         ReportDelete.Tag = Nothing
         ReportCopy.Content = Strings.T("Report.Copy")
         If _shownReport Is Nothing Then Return
-        ReportTitle.Text = _shownReport.Game
-        ReportDate.Text = $"{_shownReport.StartedAt:g}  ·  {Strings.T("Report.Played")} {BenchmarkHistory.FormatTime(TimeSpan.FromSeconds(_shownReport.PlayedSeconds))}"
+        ReportTitle.Text = GameVerdict.GetTitle(_shownReport)
+        ReportDate.Text = GameVerdict.DescribeTime(_shownReport)
         ReportContent.Show(_shownReport, GetReports().FindPrevious(_shownReport))
         ReportScroll.ScrollToTop()
     End Sub
@@ -231,6 +294,36 @@ Partial Class MainWindow
             ' Another program is using the clipboard at this moment.
             ReportCopy.Content = Strings.T("Info.CopyFailed")
         End Try
+    End Sub
+
+    Private Sub ReportSelect_Click(sender As Object, e As RoutedEventArgs)
+        _markedReports = New HashSet(Of GameReport)()
+        ShowReports()
+    End Sub
+
+    Private Sub ReportSelectCancel_Click(sender As Object, e As RoutedEventArgs)
+        _markedReports = Nothing
+        ShowReports()
+    End Sub
+
+    Private Sub ReportSelectAll_Click(sender As Object, e As RoutedEventArgs)
+        Dim reports = GetReports().Items
+        If _markedReports.Count = reports.Count Then _markedReports.Clear() Else _markedReports.UnionWith(reports)
+        ShowReports()
+    End Sub
+
+    ' The first click only asks.
+    Private Sub ReportDeleteMany_Click(sender As Object, e As RoutedEventArgs)
+        If ReportDeleteMany.Tag Is Nothing Then
+            ReportDeleteMany.Tag = "asked"
+            ReportDeleteMany.Content = Strings.T("Report.DeleteManySure", _markedReports.Count)
+            Return
+        End If
+        For Each report In _markedReports
+            GetReports().Remove(report)
+        Next
+        _markedReports = Nothing
+        ShowReports()
     End Sub
 
     ' The first click only asks.

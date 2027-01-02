@@ -18,6 +18,10 @@ Partial Class MainWindow
     ' Belongs to the running test, for its temperature and the time that is left.
     Private _benchmarkDiskId As String = ""
     Private ReadOnly _benchmarkWatch As New Stopwatch()
+    ' Collects the values for the report, apart from a game that may be running at the same time.
+    Private _benchmarkSession As GameSession
+    Private _benchmarkLimits As GameLimits
+    Private _benchmarkSampledAt As Double
     Private _loadBefore As Double?
     ' Load of the last few measurements while no test is running: is the computer free for a test?
     Private Const IdleSamples As Integer = 5
@@ -270,6 +274,9 @@ Partial Class MainWindow
         End If
         _benchmarkSamples.Clear()
         _benchmarkWatch.Restart()
+        _benchmarkSession = New GameSession(Environment.ProcessId, $"{If(stress Is Nothing, "Benchmark", "Stress")} {kind} {device}", Date.Now, False) With {.IsBenchmark = True}
+        _benchmarkLimits = CreateLimits()
+        _benchmarkSampledAt = 0
         _loadBefore = Nothing
         If _idleLoads.Count > 0 Then _loadBefore = _idleLoads.Average(Function(sample) If(kind = BenchmarkKind.Gpu, sample.Graphics, sample.Processor))
         _idleLoads.Clear()
@@ -279,8 +286,10 @@ Partial Class MainWindow
         BenchLive.Text = ""
         ShowBenchmarkResults()
         ShowBenchmarkState()
+        ShowGameState()
 
         Dim message = ""
+        Dim reportMessage = ""
         Dim isFinished = False
         Try
             Dim progress As New Progress(Of BenchmarkProgress)(AddressOf ShowBenchmarkProgress)
@@ -288,6 +297,7 @@ Partial Class MainWindow
             _benchmarkTask = task
             Dim values = Await task
             _benchmarkHistory.Add(CreateResult(kind, device, values))
+            reportMessage = AddBenchmarkReport(kind, device, values)
             isFinished = True
             Dim errors = values.FirstOrDefault(Function(value) value.Key = "stress.errors")
             If errors IsNot Nothing AndAlso errors.Value > 0 Then
@@ -306,6 +316,8 @@ Partial Class MainWindow
         RemoveHandler CompositionTarget.Rendering, AddressOf Preview_Rendering
         ShowPreview()
         SetThreadExecutionState(KeepsState)
+        _benchmarkSession = Nothing
+        _benchmarkLimits.Dispose()
         _benchmarkCancel.Dispose()
         _benchmarkCancel = Nothing
         _stress = Nothing
@@ -313,10 +325,34 @@ Partial Class MainWindow
         ' Half a picture is of no use.
         If Not isFinished Then _preview = Nothing
         If _closing.IsCancellationRequested Then Return
-        BenchMessage.Text = message
+        BenchMessage.Text = $"{message} {reportMessage}".TrimEnd()
         ShowBenchmarkResults()
         ShowBenchmarkState()
+        ShowGameState()
+        If GamesPanel.Visibility = Visibility.Visible Then ShowReports()
     End Sub
+
+    ''' <summary>Keeps the finished test as a report next to those of the games. Returns what to say about it.</summary>
+    Private Function AddBenchmarkReport(kind As BenchmarkKind, device As String, values As List(Of BenchmarkValue)) As String
+        _benchmarkSession.PlayedSeconds = _benchmarkWatch.Elapsed.TotalSeconds
+        Dim report = _benchmarkSession.CreateReport()
+        report.Benchmark = kind
+        report.IsStressTest = _stress IsNot Nothing
+        report.Device = device
+        ' Own copies, because the history writes other texts into its values.
+        report.Results = values.Select(Function(value) New BenchmarkValue() With {.Key = value.Key, .Value = value.Value, .Spread = value.Spread}).ToList()
+        report.AverageFps = FindFrames(values, If(report.IsStressTest, "stress.fps", "gpu.fps"))
+        report.LowFps = FindFrames(values, "gpu.low")
+        Dim problem = GetReports().Add(report)
+        _shownReport = report
+        Return If(problem = "", Strings.T("Report.BenchSaved"), Strings.T("Report.NotSaved", problem))
+    End Function
+
+    Private Shared Function FindFrames(values As List(Of BenchmarkValue), key As String) As Single?
+        Dim value = values.FirstOrDefault(Function(candidate) candidate.Key = key)
+        If value Is Nothing Then Return Nothing
+        Return CSng(Math.Round(value.Value, 1))
+    End Function
 
     Private Sub ShowBenchmarkProgress(progress As BenchmarkProgress)
         ' Late reports can arrive after the end.
@@ -388,11 +424,24 @@ Partial Class MainWindow
                 _benchmarkSamples.Add((SensorPicker.Hottest(disk)?.Value, Nothing, Nothing))
         End Select
         Dim latest = _benchmarkSamples.Last()
+        SampleBenchmarkReport(latest.Temperature)
         Dim parts As New List(Of String)()
         If latest.Temperature.HasValue Then parts.Add($"{latest.Temperature.Value:N0} °C")
         If latest.Clock.HasValue Then parts.Add($"{latest.Clock.Value:N0} MHz")
         If latest.Power.HasValue AndAlso latest.Power.Value > 0 Then parts.Add($"{latest.Power.Value:N0} W")
         BenchLive.Text = String.Join("   ·   ", parts)
+    End Sub
+
+    Private Sub SampleBenchmarkReport(temperature As Single?)
+        Dim elapsed = _benchmarkWatch.Elapsed.TotalSeconds
+        Dim seconds = Math.Clamp(elapsed - _benchmarkSampledAt, 0, LongestGap)
+        _benchmarkSampledAt = elapsed
+        ' Two measurements at the same moment would divide by zero.
+        If seconds <= 0 Then Return
+        _benchmarkSession.DriveTemperature = If(_benchmarkKind = BenchmarkKind.Drive, temperature, Nothing)
+        _benchmarkSession.BenchmarkFps = Nothing
+        If _benchmarkKind = BenchmarkKind.Gpu AndAlso _preview.LiveValue > 0 Then _benchmarkSession.BenchmarkFps = CSng(_preview.LiveValue)
+        _benchmarkSession.Add(_snapshot, _benchmarkLimits.Read(_readings), seconds)
     End Sub
 
     Private Sub SampleIdleLoad()

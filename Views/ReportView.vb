@@ -3,7 +3,7 @@ Imports PCPeek.Models
 Imports PCPeek.Services
 
 Namespace Views
-    ''' <summary>One game report: key numbers, what stood out, graphs and all values.</summary>
+    ''' <summary>One report of a game or a benchmark: key numbers, what stood out, graphs and all values.</summary>
     Public Class ReportView
         Inherits StackPanel
 
@@ -12,7 +12,11 @@ Namespace Views
         ''' <param name="previous">The report of the same game before this one, or Nothing.</param>
         Public Sub Show(report As GameReport, previous As GameReport)
             Children.Clear()
-            AddNumbers(report, previous)
+            If report.Benchmark.HasValue Then
+                AddResults(report, previous)
+            Else
+                AddNumbers(report, previous)
+            End If
             AddVerdict(report)
             AddGraphs(report)
             AddValues(report)
@@ -30,6 +34,22 @@ Namespace Views
                                               If(entry Is Nothing, "", "Ø " & GameVerdict.FormatValue(key, entry.Average))))
             Next
             Children.Add(row)
+        End Sub
+
+        ' A benchmark has its own numbers, and next to them only the temperature of the tested part.
+        Private Sub AddResults(report As GameReport, previous As GameReport)
+            GameVerdict.DescribeResults(report, previous)
+            Dim cards = report.Results.Select(
+                Function(entry) CreateNumber(entry.Label, entry.Text, If(entry.Change = "", entry.SpreadText, Strings.T("Report.Change", entry.Change)))).ToList()
+            Dim key = {"cpu.temperature", "gpu.temperature", "drive.temperature"}(CInt(report.Benchmark.Value))
+            Dim heat = report.Find(key)
+            If heat IsNot Nothing Then cards.Add(CreateNumber(Strings.T("Report.Max." & key), GameVerdict.FormatValue(key, heat.Highest), "Ø " & GameVerdict.FormatValue(key, heat.Average)))
+            ' Long rows are divided, so that no card gets too narrow.
+            Dim grid As New UniformGrid() With {.Columns = If(cards.Count <= 4, Math.Max(1, cards.Count), CInt(Math.Ceiling(cards.Count / 2))), .Margin = New Thickness(0, 0, -12, 0)}
+            For Each card In cards
+                grid.Children.Add(card)
+            Next
+            Children.Add(grid)
         End Sub
 
         Private Shared Function DescribeFps(value As Single?) As String
@@ -69,7 +89,7 @@ Namespace Views
         Private Sub AddGraphs(report As GameReport)
             Dim grid As New UniformGrid() With {.Columns = 2, .Margin = New Thickness(0, 0, -12, 0)}
             AddGraph(grid, report, "FPS", {"game.fps"})
-            AddGraph(grid, report, Strings.T("Kind.Temperature"), {"cpu.temperature", "gpu.temperature"})
+            AddGraph(grid, report, Strings.T("Kind.Temperature"), If(report.Benchmark.GetValueOrDefault() = BenchmarkKind.Drive, {"drive.temperature"}, {"cpu.temperature", "gpu.temperature"}))
             AddGraph(grid, report, Strings.T("Kind.Load"), {"cpu.load", "gpu.load"})
             AddGraph(grid, report, Strings.T("Kind.Power"), {"cpu.power", "gpu.power"})
             If grid.Children.Count > 0 Then Children.Add(grid)
@@ -123,6 +143,7 @@ Namespace Views
         Private Shared Function GetBrushKey(key As String) As String
             If key = "game.fps" Then Return "AccentBrush"
             If key.StartsWith("gpu", StringComparison.Ordinal) Then Return "GraphicsBrush"
+            If key.StartsWith("drive", StringComparison.Ordinal) Then Return "StorageBrush"
             Dim first = TryCast(Application.Current.TryFindResource("ProcessorBrush"), SolidColorBrush)
             Dim second = TryCast(Application.Current.TryFindResource("GraphicsBrush"), SolidColorBrush)
             If first Is Nothing OrElse second Is Nothing Then Return "ProcessorBrush"

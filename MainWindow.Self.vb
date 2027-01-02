@@ -8,7 +8,11 @@ Partial Class MainWindow
 
     ' Own timer, so the clock runs every second no matter how often the sensors are read.
     Private Sub SetUpSelfUsage()
-        AddHandler _selfTimer.Tick, Sub() ShowSelfUsage()
+        AddHandler _selfTimer.Tick,
+            Sub()
+                ShowSelfUsage()
+                ShowGameState()
+            End Sub
         AddHandler SelfPanel.IsVisibleChanged,
             Sub()
                 ' Nobody is looking: the timer rests and costs nothing.
