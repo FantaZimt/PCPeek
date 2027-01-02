@@ -61,6 +61,8 @@ Namespace Services
         Public Property CardColors As New CardColorSettings()
         Public Property TableColors As New TableColorSettings()
         Public Property Heat As New HeatSettings()
+        ''' <summary>Chosen with the color wheel, newest first.</summary>
+        Public Property RecentColors As New List(Of String)()
         Public Property ShowInactive As Boolean
         Public Property MinimizeToTray As Boolean
         Public Property CloseToTray As Boolean
@@ -89,6 +91,9 @@ Namespace Services
         Public Property ReportsAutomatically As Boolean
         ''' <summary>Small message on the screen when a report starts and when it is finished.</summary>
         Public Property ReportPopup As Boolean = True
+
+        ''' <summary>One row below the color wheel.</summary>
+        Public Const MostRecentColors As Integer = 7
 
         Public Shared Function Load() As AppSettings
             Try
@@ -206,6 +211,7 @@ Namespace Services
             If Heat Is Nothing Then Heat = New HeatSettings()
             Heat.Repair()
             AccentColor = If(NormalizeColor(AccentColor), DefaultAccent)
+            RecentColors = If(RecentColors, New List(Of String)()).Select(AddressOf NormalizeColor).Where(Function(color) color IsNot Nothing).Distinct().Take(MostRecentColors).ToList()
             If Favorites Is Nothing Then Favorites = New List(Of String)()
             StressMinutes = Math.Clamp(StressMinutes, 1, MostStressMinutes)
             If Hud Is Nothing Then Hud = New HudSettings()

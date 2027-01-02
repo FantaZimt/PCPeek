@@ -52,6 +52,38 @@ Namespace Services
             Return $"#{rgb.R:X2}{rgb.G:X2}{rgb.B:X2}"
         End Function
 
+        ''' <summary>Seven colors that go well with this one: neighbors, opposites, and a lighter and a darker tone.</summary>
+        Public Function GetMatches(color As HsvColor) As List(Of HsvColor)
+            ' Gray has no hue to start from, so it gets other tones of itself.
+            If color.Saturation < 0.06 Then Return Enumerable.Range(0, 7).Select(Function(index) New HsvColor(color.Hue, color.Saturation, 0.2 + index * 0.13)).ToList()
+            Dim strength = Math.Max(color.Brightness, 0.35)
+            Dim matches = {-30, 30, 120, 180, 240}.Select(Function(angle) New HsvColor(color.Hue + angle, color.Saturation, strength)).ToList()
+            matches.Add(New HsvColor(color.Hue, color.Saturation * 0.5, Math.Min(1, strength + 0.15)))
+            matches.Add(New HsvColor(color.Hue, color.Saturation, strength * 0.6))
+            Return matches
+        End Function
+
+        ''' <summary>A strong color by chance. Pale and dark ones would be a boring surprise.</summary>
+        Public Function CreateRandom() As HsvColor
+            Return New HsvColor(Random.Shared.NextDouble() * 360, 0.55 + Random.Shared.NextDouble() * 0.45, 0.75 + Random.Shared.NextDouble() * 0.25)
+        End Function
+
+        ''' <summary>What one would call the color. The texts are in Strings.</summary>
+        Public Function GetName(color As HsvColor) As String
+            If color.Brightness < 0.13 Then Return "Black"
+            If color.Saturation < 0.1 Then Return If(color.Brightness > 0.93, "White", "Gray")
+            Select Case color.Hue
+                Case < 14, >= 346 : Return If(color.Saturation < 0.45 AndAlso color.Brightness > 0.8, "Pink", "Red")
+                Case < 45 : Return If(color.Brightness < 0.62, "Brown", "Orange")
+                Case < 68 : Return "Yellow"
+                Case < 160 : Return "Green"
+                Case < 198 : Return "Turquoise"
+                Case < 255 : Return "Blue"
+                Case < 292 : Return "Violet"
+                Case Else : Return "Pink"
+            End Select
+        End Function
+
         ''' <summary>Moves a color towards another one. 0 keeps the first, 1 gives the second.</summary>
         Public Function Mix(first As String, second As String, secondShare As Double) As String
             Dim a = ToRgb(first)

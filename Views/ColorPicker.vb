@@ -10,23 +10,20 @@ Namespace Views
     ''' so whoever listens to the box does not need to know about the wheel.
     ''' </summary>
     Public NotInheritable Class ColorPicker
-        Private Const WheelSize As Integer = 190
-        Private Const MarkerSize As Integer = 16
+        Private Const WheelPixels As Integer = 420
+        ' The wheel is already closed at the next picture, but Windows needs a moment to take it off the screen.
+        Private Const MillisecondsToDisappear As Integer = 180
         Private Shared _shared As ColorPicker
 
-        Private ReadOnly _popup As New Popup() With {
-            .StaysOpen = False, .AllowsTransparency = True, .Placement = PlacementMode.Bottom, .VerticalOffset = 6}
-        Private ReadOnly _wheel As New Grid() With {.Width = WheelSize, .Height = WheelSize, .Cursor = Cursors.Cross, .Background = Brushes.Transparent}
-        Private ReadOnly _shade As New Shapes.Ellipse() With {.Fill = Brushes.Black, .IsHitTestVisible = False}
-        Private ReadOnly _marker As New Shapes.Ellipse() With {
-            .Width = MarkerSize, .Height = MarkerSize, .Stroke = Brushes.White, .StrokeThickness = 2.5, .IsHitTestVisible = False,
-            .HorizontalAlignment = HorizontalAlignment.Left, .VerticalAlignment = VerticalAlignment.Top,
-            .Effect = New Effects.DropShadowEffect() With {.ShadowDepth = 0, .BlurRadius = 4, .Opacity = 0.9}}
-        Private ReadOnly _brightness As New Slider() With {.Minimum = 0, .Maximum = 100, .SmallChange = 1, .LargeChange = 10}
-        Private ReadOnly _before As New Border() With {.CornerRadius = New CornerRadius(6, 0, 0, 6), .Cursor = Cursors.Hand}
-        Private ReadOnly _after As New Border() With {.CornerRadius = New CornerRadius(0, 6, 6, 0)}
+        Private ReadOnly _popup As New Popup() With {.StaysOpen = False, .AllowsTransparency = True, .Placement = PlacementMode.Bottom, .HorizontalOffset = -18}
+        Private ReadOnly _card As New ColorCard()
         ' While dragging, the rest of the app follows about 25 times a second instead of with every mouse message.
         Private ReadOnly _writeTimer As New DispatcherTimer() With {.Interval = TimeSpan.FromMilliseconds(40)}
+
+        ''' <summary>The last chosen colors, newest first. Belongs to the settings.</summary>
+        Public Shared Property Recent As New List(Of String)()
+        ''' <summary>Called when Recent has changed.</summary>
+        Public Shared Property RecentChanged As Action
 
         Private _box As TextBox
         ' The window the wheel belongs to, as long as it is open.
@@ -116,56 +113,34 @@ Namespace Views
         End Sub
 
         Private Sub New()
-            _brightness.Style = DirectCast(System.Windows.Application.Current.FindResource("FlatSlider"), Style)
-            _brightness.SetResourceReference(Automation.AutomationProperties.NameProperty, "Color.Brightness")
-            _wheel.Children.Add(New Image() With {.Source = DrawWheel(WheelSize * 2), .IsHitTestVisible = False})
-            _wheel.Children.Add(_shade)
-            _wheel.Children.Add(_marker)
-
-            Dim compare As New UniformGrid() With {.Rows = 1, .Height = 26, .Margin = New Thickness(0, 12, 0, 0)}
-            compare.Children.Add(_before)
-            compare.Children.Add(_after)
-            _before.SetResourceReference(FrameworkElement.ToolTipProperty, "Color.Before")
-
-            Dim caption As New TextBlock() With {.FontSize = 11, .Margin = New Thickness(0, 10, 0, 2)}
-            caption.SetResourceReference(TextBlock.TextProperty, "Color.Brightness")
-            caption.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush")
-
-            Dim content As New StackPanel() With {.Width = WheelSize}
-            content.Children.Add(_wheel)
-            content.Children.Add(caption)
-            content.Children.Add(_brightness)
-            content.Children.Add(compare)
-            Dim done As New Button() With {
-                .Style = DirectCast(System.Windows.Application.Current.FindResource("ActionButton"), Style), .Margin = New Thickness(0, 12, 0, 0)}
-            done.SetResourceReference(ContentControl.ContentProperty, "Color.Done")
-            AddHandler done.Click, Sub() Close()
-            content.Children.Add(done)
-            Dim frame As New Border() With {
-                .Child = content, .Padding = New Thickness(16), .CornerRadius = New CornerRadius(12), .BorderThickness = New Thickness(1), .Margin = New Thickness(8),
-                .Effect = New Effects.DropShadowEffect() With {.ShadowDepth = 0, .BlurRadius = 8, .Opacity = 0.35}}
-            frame.SetResourceReference(Border.BackgroundProperty, "CardBrush")
-            frame.SetResourceReference(Border.BorderBrushProperty, "StrongLineBrush")
-            Documents.TextElement.SetFontFamily(frame, New FontFamily("Segoe UI"))
-            _popup.Child = frame
-
-            AddHandler _wheel.MouseLeftButtonDown, Sub(sender, e)
-                                                       _wheel.CaptureMouse()
-                                                       PickAt(e.GetPosition(_wheel))
-                                                   End Sub
-            AddHandler _wheel.MouseMove, Sub(sender, e)
-                                             If _wheel.IsMouseCaptured Then PickAt(e.GetPosition(_wheel))
+            _card.WheelImage.Source = DrawWheel(WheelPixels)
+            _popup.Child = _card
+            Dim wheel = _card.Wheel
+            AddHandler wheel.MouseLeftButtonDown, Sub(sender, e)
+                                                      wheel.CaptureMouse()
+                                                      PickAt(e.GetPosition(wheel))
+                                                  End Sub
+            AddHandler wheel.MouseMove, Sub(sender, e)
+                                            If wheel.IsMouseCaptured Then PickAt(e.GetPosition(wheel))
+                                        End Sub
+            AddHandler wheel.MouseLeftButtonUp, Sub() wheel.ReleaseMouseCapture()
+            AddHandler _card.MouseWheel, Sub(sender, e)
+                                             ChooseBrightness(_color.Brightness + Math.Sign(e.Delta) * 0.04)
+                                             e.Handled = True
                                          End Sub
-            AddHandler _wheel.MouseLeftButtonUp, Sub() _wheel.ReleaseMouseCapture()
-            AddHandler _brightness.ValueChanged, Sub()
-                                                     If Not _isUpdating Then Choose(New HsvColor(_color.Hue, _color.Saturation, _brightness.Value / 100))
-                                                 End Sub
-            AddHandler _before.MouseLeftButtonUp, Sub() Choose(ColorMath.ToHsv(_colorBefore))
+            AddHandler _card.Brightness.ValueChanged, Sub()
+                                                          If Not _isUpdating Then ChooseBrightness(_card.Brightness.Value / 100)
+                                                      End Sub
+            AddHandler _card.Before.Click, Sub() Choose(ColorMath.ToHsv(_colorBefore))
+            AddHandler _card.Surprise.Click, Sub() Choose(ColorMath.CreateRandom())
+            AddHandler _card.Copy.Click, Sub() CopyCode()
+            AddHandler _card.Pipette.Click, Sub() PickFromScreen(AddressOf ScreenPipette.Pick)
             AddHandler _writeTimer.Tick, Sub() WriteToBox()
             AddHandler _popup.Closed, Sub()
                                           WriteToBox()
                                           _closedAt = Date.UtcNow
                                           WatchWindow(Nothing)
+                                          Remember()
                                       End Sub
         End Sub
 
@@ -175,13 +150,54 @@ Namespace Views
             WriteToBox()
             _box = box
             _colorBefore = If(AppSettings.NormalizeColor(box.Text), DirectCast(System.Windows.Application.Current.Resources("AccentBrush"), SolidColorBrush).Color.ToString().Remove(1, 2))
-            _color = ColorMath.ToHsv(_colorBefore)
-            _before.Background = Appearance.CreateBrush(_colorBefore)
-            ShowColor()
             _popup.PlacementTarget = If(owner, box)
             _popup.Placement = If(owner Is Nothing, PlacementMode.Bottom, PlacementMode.MousePoint)
+            OpenWith(ColorMath.ToHsv(_colorBefore))
+        End Sub
+
+        Private Sub OpenWith(color As HsvColor)
+            _color = color
+            _card.ShowBefore(_colorBefore)
+            _card.ShowRecent(Recent, AddressOf Choose)
+            ShowColor()
             _popup.IsOpen = True
+            _card.FadeIn()
             WatchWindow(Window.GetWindow(_popup.PlacementTarget))
+        End Sub
+
+        ''' <summary>The chosen color comes first. Merely looking at the wheel does not change the list.</summary>
+        Private Sub Remember()
+            Dim code = ColorMath.ToHex(_color)
+            If code = _colorBefore OrElse Recent.FirstOrDefault() = code Then Return
+            Recent.Remove(code)
+            Recent.Insert(0, code)
+            If Recent.Count > AppSettings.MostRecentColors Then Recent.RemoveRange(AppSettings.MostRecentColors, Recent.Count - AppSettings.MostRecentColors)
+            RecentChanged?.Invoke()
+        End Sub
+
+        Private Sub CopyCode()
+            Try
+                Clipboard.SetText(ColorMath.ToHex(_color))
+                ' A check mark, until another color is chosen.
+                _card.Copy.Content = ChrW(&HE73E)
+            Catch ex As Runtime.InteropServices.ExternalException
+                Debug.WriteLine($"Clipboard: {ex.Message}")
+            End Try
+        End Sub
+
+        ''' <summary>The wheel steps aside, so that it does not cover anything, and comes back with the new color.</summary>
+        Private Async Sub PickFromScreen(pick As Func(Of Visual, String))
+            Dim host = _window
+            Dim color = _color
+            Close()
+            Await Task.Delay(MillisecondsToDisappear)
+            If host Is Nothing OrElse Not host.IsVisible Then Return
+            Dim code = pick(host)
+            host.Activate()
+            ' At the mouse it could open on another monitor.
+            If _popup.Placement = PlacementMode.MousePoint Then _popup.Placement = PlacementMode.Center
+            OpenWith(color)
+            If code IsNot Nothing Then Choose(ColorMath.ToHsv(code))
         End Sub
 
         ''' <summary>Someone typed a code or clicked a ready-made color while the wheel is open.</summary>
@@ -195,12 +211,16 @@ Namespace Views
 
         ' Direction from the center is the hue, distance is the saturation.
         Private Sub PickAt(point As Point)
-            Dim x = point.X - WheelSize / 2
-            Dim y = point.Y - WheelSize / 2
-            Dim saturation = Math.Sqrt(x * x + y * y) / (WheelSize / 2)
+            Dim radius = _card.Wheel.Width / 2
+            Dim x = point.X - radius
+            Dim y = point.Y - radius
             ' On a black wheel every choice would stay black, which looks as if the wheel were broken.
             Dim brightness = If(_color.Brightness < 0.05, 1, _color.Brightness)
-            Choose(New HsvColor(Math.Atan2(y, x) * 180 / Math.PI, saturation, brightness))
+            Choose(New HsvColor(Math.Atan2(y, x) * 180 / Math.PI, Math.Sqrt(x * x + y * y) / radius, brightness))
+        End Sub
+
+        Private Sub ChooseBrightness(brightness As Double)
+            Choose(New HsvColor(_color.Hue, _color.Saturation, brightness))
         End Sub
 
         Private Sub Choose(color As HsvColor)
@@ -219,17 +239,10 @@ Namespace Views
 
         Private Sub ShowColor()
             _isUpdating = True
-            _brightness.Value = _color.Brightness * 100
+            _card.Brightness.Value = _color.Brightness * 100
             _isUpdating = False
-            ' Never completely black, so the hues can still be told apart.
-            _shade.Opacity = (1 - _color.Brightness) * 0.85
-            Dim angle = _color.Hue * Math.PI / 180
-            Dim radius = _color.Saturation * WheelSize / 2
-            _marker.Margin = New Thickness(WheelSize / 2 + Math.Cos(angle) * radius - MarkerSize / 2, WheelSize / 2 + Math.Sin(angle) * radius - MarkerSize / 2,
-                                           -MarkerSize, -MarkerSize)
-            Dim brush = Appearance.CreateBrush(ColorMath.ToHex(_color))
-            _marker.Fill = brush
-            _after.Background = brush
+            _card.ShowColor(_color)
+            _card.ShowMatches(ColorMath.GetMatches(_color), AddressOf Choose)
         End Sub
 
         Private Shared Function DrawWheel(size As Integer) As BitmapSource

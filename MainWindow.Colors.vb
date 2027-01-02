@@ -9,6 +9,8 @@ Partial Class MainWindow
     Private _vendorColors As New Dictionary(Of String, String)()
 
     Private Sub SetUpColors()
+        ColorPicker.Recent = _settings.RecentColors
+        ColorPicker.RecentChanged = AddressOf SaveSoon
         ColorPicker.Attach(AccentCode)
         ColorPicker.Attach(CustomThemeCode)
         For Each card In DetailBuilder.AllPages

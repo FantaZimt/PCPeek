@@ -14,6 +14,7 @@ Namespace Services
         Private Const NoMove As UInteger = &H2
         Private Const NoActivate As UInteger = &H10
         Private Const NoRepeat As UInteger = &H4000
+        Private Const CopyPixels As UInteger = &HCC0020UI
         Private Const WarningSound As UInteger = &H30
         Private ReadOnly TopMost As New IntPtr(-1)
         ' The smallest right there is: name and state of a program, nothing of its contents.
@@ -78,6 +79,38 @@ Namespace Services
 
         <DllImport("user32.dll")>
         Private Function SetWindowPos(window As IntPtr, insertAfter As IntPtr, x As Integer, y As Integer, width As Integer, height As Integer, flags As UInteger) As <MarshalAs(UnmanagedType.Bool)> Boolean
+        End Function
+
+        <DllImport("user32.dll")>
+        Private Function GetDC(window As IntPtr) As IntPtr
+        End Function
+
+        <DllImport("user32.dll")>
+        Private Function ReleaseDC(window As IntPtr, deviceContext As IntPtr) As Integer
+        End Function
+
+        <DllImport("gdi32.dll")>
+        Private Function CreateCompatibleDC(deviceContext As IntPtr) As IntPtr
+        End Function
+
+        <DllImport("gdi32.dll")>
+        Private Function DeleteDC(deviceContext As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
+        End Function
+
+        <DllImport("gdi32.dll")>
+        Private Function CreateCompatibleBitmap(deviceContext As IntPtr, width As Integer, height As Integer) As IntPtr
+        End Function
+
+        <DllImport("gdi32.dll")>
+        Private Function SelectObject(deviceContext As IntPtr, item As IntPtr) As IntPtr
+        End Function
+
+        <DllImport("gdi32.dll")>
+        Private Function DeleteObject(item As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
+        End Function
+
+        <DllImport("gdi32.dll")>
+        Private Function BitBlt(target As IntPtr, x As Integer, y As Integer, width As Integer, height As Integer, source As IntPtr, sourceX As Integer, sourceY As Integer, operation As UInteger) As <MarshalAs(UnmanagedType.Bool)> Boolean
         End Function
 
         <DllImport("user32.dll")>
@@ -146,6 +179,35 @@ Namespace Services
             GC.KeepAlive(collect)
             ' The primary monitor always starts at 0, 0.
             Return areas.OrderBy(Function(area) If(area.Left = 0 AndAlso area.Top = 0, 0, 1)).ThenBy(Function(area) area.Left).ToList()
+        End Function
+
+        ''' <summary>The area that holds all monitors. Left and top can be negative.</summary>
+        Public Function GetDesktop() As ScreenRect
+            Dim monitors = GetMonitors()
+            Return New ScreenRect() With {
+                .Left = monitors.Min(Function(area) area.Left), .Top = monitors.Min(Function(area) area.Top),
+                .Right = monitors.Max(Function(area) area.Right), .Bottom = monitors.Max(Function(area) area.Bottom)}
+        End Function
+
+        ''' <summary>A picture of this part of the screen, as it looks right now.</summary>
+        Public Function CopyScreen(area As ScreenRect) As Imaging.BitmapSource
+            Dim width = area.Right - area.Left
+            Dim height = area.Bottom - area.Top
+            Dim screen = GetDC(IntPtr.Zero)
+            Dim memory = CreateCompatibleDC(screen)
+            Dim bitmap = CreateCompatibleBitmap(screen, width, height)
+            Dim before = SelectObject(memory, bitmap)
+            Try
+                BitBlt(memory, 0, 0, width, height, screen, area.Left, area.Top, CopyPixels)
+                SelectObject(memory, before)
+                Dim picture = Interop.Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, Imaging.BitmapSizeOptions.FromEmptyOptions())
+                picture.Freeze()
+                Return picture
+            Finally
+                DeleteObject(bitmap)
+                DeleteDC(memory)
+                ReleaseDC(IntPtr.Zero, screen)
+            End Try
         End Function
 
         ''' <summary>The program the user is working or playing in right now.</summary>

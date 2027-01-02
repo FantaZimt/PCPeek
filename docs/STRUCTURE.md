@@ -42,7 +42,7 @@
 - `Views/ThemeScene.vb`, `Views/ThemeScene.Pictures.vb`, `Views/ThemeLook.vb`: moving pictures behind the window, glass surfaces, and shapes of the special themes
 - `MainWindow.Colors.vb`, `Services/ColorSettings.vb`, `Services/VendorColors.vb`, `Views/HeatColors.vb`: tile colors, tinted names and labels, and numbers that change their color
 - `MainWindow.Marks.vb`, `Views/ColorMark.vb`: rows and columns of the tables in own colors, chosen with a right-click
-- `Views/ColorPicker.vb`: color wheel for every box with a hex code
+- `Views/ColorPicker.vb`, `Views/ColorCard.xaml`: color wheel for every box with a hex code; `Views/ScreenPipette.xaml` takes a color from the screen
 - `Services/AppSettings.vb`: settings, saved in `%LocalAppData%\PCPeek\settings.json`
 - `Models/SensorRules.vb`: which sensors count as key readings
 - `Views/`: tiles, graph, language and accent color
