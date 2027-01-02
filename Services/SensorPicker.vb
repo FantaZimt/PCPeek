@@ -1,4 +1,3 @@
-Imports System.Text.RegularExpressions
 Imports PCPeek.Models
 
 Namespace Services
@@ -6,13 +5,6 @@ Namespace Services
     Public Module SensorPicker
         Private ReadOnly CpuTemperatureNames As String() = {
             "CPU Package", "Core (Tctl/Tdie)", "Core (Tdie)", "Core (Tctl)", "CPU Cores", "Core Max", "Core Average"}
-
-        ' "Ethernet-QoS Packet Scheduler-0000": a layer inside Windows that reports the same numbers as its adapter.
-        Private ReadOnly NetworkLayer As New Regex("-\d{4}$", RegexOptions.CultureInvariant)
-
-        Public Function IsNetworkLayer(sensor As SensorReading) As Boolean
-            Return NetworkLayer.IsMatch(sensor.Hardware)
-        End Function
 
         Public Function CpuTemperature(sensors As IReadOnlyList(Of SensorReading)) As SensorReading
             Dim named = CpuTemperatureNames.
@@ -24,7 +16,7 @@ Namespace Services
         ''' <summary>The adapter that has moved the most data. Windows also lists many unused and virtual ones.</summary>
         Public Function MainNetwork(readings As IReadOnlyList(Of SensorReading)) As List(Of SensorReading)
             Return If(readings.
-                Where(Function(sensor) sensor.Category = HardwareCategory.Network AndAlso Not IsNetworkLayer(sensor)).
+                Where(Function(sensor) sensor.Category = HardwareCategory.Network).
                 GroupBy(Function(sensor) sensor.HardwareId).
                 Select(Function(group) group.ToList()).
                 OrderByDescending(Function(adapter) adapter.Where(Function(sensor) sensor.Kind = ReadingKind.Data).Sum(Function(sensor) If(sensor.Value, 0.0F))).

@@ -134,7 +134,9 @@ Namespace Services
         Private Function ReadAll() As List(Of SensorReading)
             Dim readings As New List(Of SensorReading)()
             Dim seen As New Dictionary(Of String, String)()
+            Dim adapters = _computer.Hardware.Where(Function(entry) entry.HardwareType = HardwareType.Network).Select(Function(entry) entry.Name).ToList()
             For Each hardware In _computer.Hardware.OrderBy(Function(entry) Array.IndexOf(Order, entry.HardwareType))
+                If hardware.HardwareType = HardwareType.Network AndAlso NetworkReader.IsLayer(hardware.Name, adapters) Then Continue For
                 ReadHardware(hardware, hardware.Name, GetCategory(hardware.HardwareType), readings, seen)
             Next
             If Not readings.Any(Function(reading) reading.Category = HardwareCategory.Memory) Then readings.AddRange(MemoryReader.Read().Select(AddressOf AddStatistics))

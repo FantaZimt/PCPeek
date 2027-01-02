@@ -2,6 +2,12 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 1.22.3 (2027-01-02)
+
+### Fixed
+- **Color of motherboard and network:** Under “All sensors”, both now have the same color as on the dashboard, for example red for a motherboard made by MSI.
+- **No more duplicate network entries:** Windows reports every adapter several times, for example as “Ethernet-QoS Packet Scheduler”. PCPeek now shows it only once.
+
 ## 1.22.2 (2027-01-02)
 
 ### Improved

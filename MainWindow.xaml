@@ -87,6 +87,8 @@
     <DataTrigger Binding="{Binding Part}" Value="Graphics"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource GraphicsBrush}"/></DataTrigger>
     <DataTrigger Binding="{Binding Part}" Value="Memory"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource MemoryBrush}"/></DataTrigger>
     <DataTrigger Binding="{Binding Part}" Value="Storage"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource StorageBrush}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Part}" Value="Motherboard"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource MotherboardBrush}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Part}" Value="Network"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource NetworkBrush}"/></DataTrigger>
     <DataTrigger Binding="{Binding Part}" Value=""><Setter TargetName="Tint" Property="Opacity" Value="0"/><Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource SoftTextBrush}"/></DataTrigger>
     <DataTrigger Binding="{Binding Symbol}" Value="All"><Setter TargetName="Glyph" Property="Text" Value="&#xE8A9;"/></DataTrigger>
     <DataTrigger Binding="{Binding Symbol}" Value="Processor"><Setter TargetName="Glyph" Property="Text" Value="&#xE950;"/></DataTrigger>

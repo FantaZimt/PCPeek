@@ -284,7 +284,7 @@ Namespace Services
         ''' <param name="main">This adapter comes first.</param>
         Private Function BuildNetwork(sensors As List(Of SensorReading), main As List(Of SensorReading)) As DetailContent
             Dim content As New DetailContent() With {.Device = If(main.FirstOrDefault()?.Hardware, "")}
-            Dim adapters = sensors.Where(Function(sensor) IsUsed(sensor) AndAlso Not SensorPicker.IsNetworkLayer(sensor)).GroupBy(Function(sensor) sensor.HardwareId).
+            Dim adapters = sensors.Where(AddressOf IsUsed).GroupBy(Function(sensor) sensor.HardwareId).
                 OrderBy(Function(adapter) If(adapter.Key = main(0).HardwareId, 0, 1))
             For Each adapter In adapters
                 Dim own = adapter.ToList()

@@ -1,10 +1,14 @@
 Imports System.Net.NetworkInformation
 Imports System.Net.Sockets
+Imports System.Text.RegularExpressions
 Imports PCPeek.Models
 
 Namespace Services
     ''' <summary>Addresses and speed of the network adapters, as Windows reports them. Nothing is sent over the network.</summary>
     Public Module NetworkReader
+        Private Const LayerNumberLength As Integer = 5
+        Private ReadOnly LayerNumber As New Regex("-\d{4}$", RegexOptions.CultureInvariant)
+
         Public Function Read() As List(Of NetworkFacts)
             Dim found As New List(Of NetworkFacts)()
             Try
@@ -17,6 +21,15 @@ Namespace Services
                 Debug.WriteLine($"Network adapters: {ex.Message}")
             End Try
             Return found
+        End Function
+
+        ''' <summary>
+        ''' "Ethernet-QoS Packet Scheduler-0000": a layer inside Windows that reports the same numbers as its adapter "Ethernet".
+        ''' An adapter the user has called "VPN-2024" is none.
+        ''' </summary>
+        Public Function IsLayer(name As String, adapters As IEnumerable(Of String)) As Boolean
+            Return LayerNumber.IsMatch(name) AndAlso
+                adapters.Any(Function(adapter) name.Length > adapter.Length + LayerNumberLength + 1 AndAlso name.StartsWith(adapter & "-", StringComparison.Ordinal))
         End Function
 
         ''' <summary>"2.5 Gbit/s", or empty if Windows does not know.</summary>

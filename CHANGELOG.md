@@ -2,6 +2,12 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## 1.22.3 (2027-01-02)
+
+### Behoben
+- **Farbe von Mainboard und Netzwerk:** Beide haben bei „Alle Sensoren“ jetzt dieselbe Farbe wie in der Übersicht, zum Beispiel Rot für ein Mainboard von MSI.
+- **Keine doppelten Netzwerk-Einträge:** Windows meldet jeden Anschluss mehrfach, zum Beispiel als „Ethernet-QoS Packet Scheduler“. PCPeek zeigt ihn jetzt nur noch einmal.
+
 ## 1.22.2 (2027-01-02)
 
 ### Verbessert
