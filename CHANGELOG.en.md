@@ -2,6 +2,17 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 1.22.0 (2027-01-02)
+
+### Improved
+- **Sensor pages rebuilt:** Choose a group on the left, for example temperature or clock, and the right side shows only its values. The sensor you click appears in large above them, with its graph. “All sensors” and the favorites list the devices on the left.
+- **A calmer table:** The numbers are aligned on the right, and the symbols for color, HUD and warning only appear under the mouse. “Reset statistics” and “Show inactive” are now in the menu with the three dots.
+
+## 1.21.0 (2027-01-02)
+
+### New
+- **G-SYNC and FreeSync:** The graphics page shows whether your monitor is ready. If you like, the HUD shows it too, and the game report tells how long G-SYNC was active. With AMD, PCPeek can only see whether FreeSync is switched on.
+
 ## 1.20.0 (2027-01-02)
 
 ### New

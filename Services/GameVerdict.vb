@@ -5,6 +5,7 @@ Namespace Services
     Public Module GameVerdict
         ' Shorter moments happen in every game and mean nothing.
         Private Const NoticeableShare As Double = 0.01
+        Private Const MostlyShare As Double = 0.5
         Private Const FullGraphics As Single = 93
         Private Const IdleGraphics As Single = 75
         Private Const FullMemory As Single = 92
@@ -31,10 +32,21 @@ Namespace Services
                 lines.Add((ChipTone.Neutral, Strings.T("Report.GraphicsIdle", load.Average.ToString("N0"))))
             End If
             If report.GraphicsPowerShare.GetValueOrDefault() >= 0.1 Then lines.Add((ChipTone.Neutral, Strings.T("Report.PowerLimit", report.GraphicsPowerShare.Value.ToString("P0"))))
+            AddSync(lines, report)
             If Not report.AverageFps.HasValue Then lines.Add((ChipTone.Neutral, Strings.T("Report.NoFps")))
             ' Warnings first.
             Return lines.OrderBy(Function(line) If(line.Tone = ChipTone.Attention, 0, If(line.Tone = ChipTone.Good, 1, 2))).ToList()
         End Function
+
+        Private Sub AddSync(lines As List(Of (Tone As ChipTone, Text As String)), report As GameReport)
+            If report.GsyncShare.HasValue Then
+                Dim share = report.GsyncShare.Value
+                lines.Add(If(share >= NoticeableShare,
+                             (If(share >= MostlyShare, ChipTone.Good, ChipTone.Neutral), Strings.T("Report.Gsync", share.ToString("P0"))),
+                             (ChipTone.Neutral, Strings.T("Report.GsyncUnused"))))
+            End If
+            If report.FreeSyncShare.HasValue Then lines.Add((ChipTone.Neutral, Strings.T(If(report.FreeSyncShare.Value >= MostlyShare, "Report.FreeSyncOn", "Report.FreeSyncOff"))))
+        End Sub
 
         ' Only what belongs to the tested part. Memory and idle parts say nothing here.
         Private Sub JudgeBenchmark(lines As List(Of (Tone As ChipTone, Text As String)), report As GameReport)

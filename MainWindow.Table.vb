@@ -2,12 +2,14 @@ Imports System.Collections.ObjectModel
 Imports PCPeek.Models
 Imports PCPeek.Services
 
-' The sensor tree with search, filters, sorting and favorites.
+' The sensor page: groups on the left, their sensors on the right, with search, filter, sorting and favorites.
 Partial Class MainWindow
     Private ReadOnly _sensorsById As New Dictionary(Of String, SensorModel)()
     Private ReadOnly _tree As New SensorTree()
     Private ReadOnly _query As New TreeQuery()
+    Private ReadOnly _groups As New ObservableCollection(Of TableRow)()
     Private _rows As New ObservableCollection(Of TableRow)()
+    Private _canReset As Boolean
     Private _nextIndex As Integer
 
     Private Sub UpdateTable(readings As List(Of SensorReading))
@@ -40,44 +42,49 @@ Partial Class MainWindow
             MarkSensors()
             RebuildTable(False)
         Else
-            SensorTree.UpdateSummaries(_rows)
+            SensorTree.UpdateSummaries(_groups.Concat(_rows))
         End If
+        KeepHistory(readings)
+        ShowSensorCard()
     End Sub
 
     ''' <param name="startAtTop">True for a new page; False keeps the scroll position.</param>
     Private Sub RebuildTable(startAtTop As Boolean)
         If Not _isReady OrElse SensorPanel.Visibility <> Visibility.Visible Then Return
         Dim lines = _tree.Build(_sensorsById.Values, _query)
-        Dim typeWidth = If(_tree.ShowsType, New GridLength(1.3, GridUnitType.Star), New GridLength(0))
+        Dim typeWidth = If(_tree.ShowsType, New GridLength(1.2, GridUnitType.Star), New GridLength(0))
         If Not typeWidth.Equals(Resources("TypeColumn")) Then Resources("TypeColumn") = typeWidth
+        ReplaceChangedLines(_groups, _tree.Groups)
         If startAtTop Then
+            If _tree.Selected IsNot Nothing Then GroupList.ScrollIntoView(_tree.Selected)
             _rows = New ObservableCollection(Of TableRow)(lines)
             SensorList.ItemsSource = _rows
             If lines.Count > 0 Then SensorList.ScrollIntoView(lines(0))
         Else
-            ReplaceChangedLines(lines)
+            ReplaceChangedLines(_rows, lines)
         End If
         ApplyRowMarks()
+        ShowSensorCard()
         ShowTableText()
     End Sub
 
     ' Leaves equal lines at the start and end alone and exchanges only the part between them.
-    Private Sub ReplaceChangedLines(lines As List(Of TableRow))
+    Private Shared Sub ReplaceChangedLines(shown As ObservableCollection(Of TableRow), lines As List(Of TableRow))
         Dim same = 0
-        While same < lines.Count AndAlso same < _rows.Count AndAlso lines(same) Is _rows(same)
+        While same < lines.Count AndAlso same < shown.Count AndAlso lines(same) Is shown(same)
             same += 1
         End While
         Dim sameAtEnd = 0
-        While sameAtEnd < lines.Count - same AndAlso sameAtEnd < _rows.Count - same AndAlso
-              lines(lines.Count - 1 - sameAtEnd) Is _rows(_rows.Count - 1 - sameAtEnd)
+        While sameAtEnd < lines.Count - same AndAlso sameAtEnd < shown.Count - same AndAlso
+              lines(lines.Count - 1 - sameAtEnd) Is shown(shown.Count - 1 - sameAtEnd)
             sameAtEnd += 1
         End While
 
-        For index = _rows.Count - sameAtEnd - 1 To same Step -1
-            _rows.RemoveAt(index)
+        For index = shown.Count - sameAtEnd - 1 To same Step -1
+            shown.RemoveAt(index)
         Next
         For index = same To lines.Count - sameAtEnd - 1
-            _rows.Insert(index, lines(index))
+            shown.Insert(index, lines(index))
         Next
     End Sub
 
@@ -86,9 +93,8 @@ Partial Class MainWindow
         If _query.IsSearching Then
             TableTitle.Text = Strings.T("Table.Results")
         Else
-            TableTitle.Text = Strings.T("Table.Sensors")
+            TableTitle.Text = If(_tree.DeviceName <> "", _tree.DeviceName, Strings.T("Table.Sensors"))
         End If
-        InactiveToggle.Content = Strings.T("Table.Inactive", _tree.InactiveCount)
 
         If _engineState = EngineState.Failed OrElse _engineState = EngineState.Retrying Then
             TableSubtitle.Text = _errorText
@@ -109,20 +115,10 @@ Partial Class MainWindow
         End If
     End Sub
 
-    Private Sub Heading_Click(sender As Object, e As RoutedEventArgs)
+    Private Sub Group_Click(sender As Object, e As RoutedEventArgs)
         Dim heading = TryCast(DirectCast(sender, FrameworkElement).DataContext, HeadingRow)
         If heading Is Nothing Then Return
-        _tree.Toggle(heading)
-        RebuildTable(False)
-    End Sub
-
-    Private Sub ExpandAll_Click(sender As Object, e As RoutedEventArgs)
-        _tree.SetAll(_query, True)
-        RebuildTable(True)
-    End Sub
-
-    Private Sub CollapseAll_Click(sender As Object, e As RoutedEventArgs)
-        _tree.SetAll(_query, False)
+        _tree.Choose(heading, _query)
         RebuildTable(True)
     End Sub
 
@@ -134,7 +130,7 @@ Partial Class MainWindow
 
     ' The star of a device or group: adds everything below it, or removes it if all of it is already there.
     Private Sub GroupFavorite_Click(sender As Object, e As RoutedEventArgs)
-        ' The star lies on the heading, which would otherwise also open or close.
+        ' The star lies on the group, which would otherwise also be chosen.
         e.Handled = True
         Dim heading = TryCast(DirectCast(sender, FrameworkElement).DataContext, HeadingRow)
         If heading Is Nothing Then Return
@@ -163,12 +159,39 @@ Partial Class MainWindow
         RebuildTable(True)
     End Sub
 
-    Private Sub Inactive_Click(sender As Object, e As RoutedEventArgs)
-        _query.ShowInactive = InactiveToggle.IsChecked.GetValueOrDefault()
+    ' ----- Menu with the three dots -----
+
+    Private Sub TableMenu_Click(sender As Object, e As RoutedEventArgs)
+        Dim menu = CreateTableMenu()
+        menu.PlacementTarget = TableMenuButton
+        menu.Placement = Primitives.PlacementMode.Bottom
+        menu.IsOpen = True
+    End Sub
+
+    Private Function CreateTableMenu() As ContextMenu
+        Dim menu As New ContextMenu() With {.Style = DirectCast(FindResource("TrayMenu"), Style)}
+        Dim reset = AddMarkEntry(menu, Strings.T("Table.Reset"), AddressOf ResetStatistics)
+        reset.ToolTip = Strings.T("Table.ResetHint")
+        reset.IsEnabled = _canReset
+        Dim inactive = AddMarkEntry(menu, Strings.T("Table.Inactive", _tree.InactiveCount) & If(_query.ShowInactive, "  ✓", ""), AddressOf ToggleInactive)
+        inactive.ToolTip = Strings.T("Table.InactiveHint")
+        Return menu
+    End Function
+
+    Private Sub ToggleInactive()
+        _query.ShowInactive = Not _query.ShowInactive
         _settings.ShowInactive = _query.ShowInactive
         _settings.Save()
         RebuildTable(True)
     End Sub
+
+    Private Async Sub ResetStatistics()
+        _canReset = False
+        Await Task.Run(Sub() _hardwareService.ResetStatistics())
+        _canReset = True
+    End Sub
+
+    ' ----- Sorting -----
 
     ' First click sorts numbers from high to low, the second click reverses, the third restores the standard order.
     Private Sub Sort_Click(sender As Object, e As RoutedEventArgs)
@@ -188,11 +211,5 @@ Partial Class MainWindow
             heading.Tag = If(isSorted, If(_query.SortDescending, "▼", "▲"), "")
         Next
         RebuildTable(True)
-    End Sub
-
-    Private Async Sub Reset_Click(sender As Object, e As RoutedEventArgs)
-        ResetButton.IsEnabled = False
-        Await Task.Run(Sub() _hardwareService.ResetStatistics())
-        ResetButton.IsEnabled = True
     End Sub
 End Class

@@ -1,23 +1,28 @@
 <div align="center">
 
-<img src="docs/bilder/logo.png" width="96" alt="PCPeek Logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/logo-dunkel.gif">
+  <img src="docs/bilder/logo-hell.gif" width="150" alt="Das PCPeek-Logo: ein Monitor, aus dem zwei Augen neugierig herausschauen">
+</picture>
 
 # PCPeek
 
+**Wirf einen Blick in deinen PC.**<br>
+Temperaturen, Auslastung, FPS und Spielberichte für Windows.
+
 **Deutsch** · [English](README.en.md)
 
-**Dein PC auf einen Blick: Temperaturen, Auslastung, FPS und Spielberichte für Windows.**
+<a href="https://github.com/FantaZimt/PCPeek/releases/latest"><img src="https://img.shields.io/github/v/release/FantaZimt/PCPeek?label=Version&color=FF8A3D" alt="Neueste Version"></a>
+<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-4C8DFF" alt="Windows 10 und 11">
+<img src="https://img.shields.io/badge/.NET-10-B49CFF" alt=".NET 10">
+<img src="https://img.shields.io/badge/VB.NET-WPF-6FD3A5" alt="VB.NET und WPF">
+<img src="https://img.shields.io/badge/Sprache-Deutsch%20%7C%20English-E8B968" alt="Deutsch und Englisch">
 
-![Windows 10 und 11](https://img.shields.io/badge/Windows-10%20%7C%2011-FF8A3D)
-![.NET 10](https://img.shields.io/badge/.NET-10-B49CFF)
-![VB.NET und WPF](https://img.shields.io/badge/VB.NET-WPF-6FD3A5)
-![Deutsch und Englisch](https://img.shields.io/badge/Sprache-Deutsch%20%7C%20English-E8B968)
+<a href="https://github.com/FantaZimt/PCPeek/releases/latest"><img src="https://img.shields.io/badge/Herunterladen-FF8A3D?style=for-the-badge" alt="PCPeek herunterladen"></a>
+<a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-2A2F3A?style=for-the-badge" alt="Changelog"></a>
+<a href="#installation"><img src="https://img.shields.io/badge/Installation-2A2F3A?style=for-the-badge" alt="Installation"></a>
 
-[**Herunterladen**](https://github.com/FantaZimt/PCPeek/releases/latest) ·
-[Changelog](CHANGELOG.md) ·
-[Funktionen](#funktionen) ·
-[Installation](#installation) ·
-[Selbst bauen](#selbst-bauen)
+<br>
 
 <img src="docs/bilder/uebersicht.png" alt="Übersicht mit Kacheln für Prozessor, Grafikkarte, Speicher und Laufwerke">
 
@@ -25,26 +30,32 @@
 
 ## Funktionen
 
-| Bereich | Was er kann |
-|---|---|
-| 📊 **Übersicht** | Große Kacheln mit Verlauf. Ein Klick öffnet die ausführliche Seite. |
-| 🌡️ **Sensoren** | Aktueller Wert, Minimum, Schnitt und Maximum, mit Suche, Filtern und Favoriten. |
-| 🎮 **Spielberichte** | Zeigt nach dem Spielen FPS, Temperaturen und was aufgefallen ist. Auch Benchmarks bekommen einen Bericht. |
-| 🖥️ **HUD** | Blendet deine Werte über dem Spiel ein. |
-| 🏁 **Benchmarks** | Tests für Prozessor, Grafikkarte und Laufwerke, dazu Stresstests. |
-| 🔔 **Warnungen** | Meldet sich, wenn ein Wert über oder unter deiner Grenze liegt. |
-| 💾 **Laufwerke** | Liest die SMART-Werte aus und schätzt den Zustand ein. |
-| 📝 **Aufzeichnung** | Speichert Messwerte als CSV-Datei, zum Beispiel für Excel. Einschalten unter **Einstellungen → Allgemein**. |
-| 🎨 **Designs** | 23 fertige Designs, ein eigenes und Farben passend zum Hersteller. Fast alle mit Glas-Look und bewegtem Hintergrund, von Lichtwellen bis Lava. |
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><h3>📊 Übersicht</h3>Große Kacheln mit Verlauf. Ein Klick öffnet die ausführliche Seite.</td>
+    <td width="33%" align="center" valign="top"><h3>🌡️ Sensoren</h3>Links die Gruppe wählen, rechts die Werte sehen, dazu ein großer Verlauf. Mit Suche und Favoriten.</td>
+    <td width="33%" align="center" valign="top"><h3>🎮 Spielberichte</h3>FPS, Temperaturen und was beim Spielen aufgefallen ist. Auch Benchmarks bekommen einen Bericht.</td>
+  </tr>
+  <tr>
+    <td width="33%" align="center" valign="top"><h3>🖥️ HUD</h3>Blendet deine Werte über dem Spiel ein, auf Wunsch auch den Zustand von G-SYNC und FreeSync.</td>
+    <td width="33%" align="center" valign="top"><h3>🏁 Benchmarks</h3>Tests für Prozessor, Grafikkarte und Laufwerke, dazu Stresstests.</td>
+    <td width="33%" align="center" valign="top"><h3>🔔 Warnungen</h3>Meldet sich, wenn ein Wert über oder unter deiner Grenze liegt.</td>
+  </tr>
+  <tr>
+    <td width="33%" align="center" valign="top"><h3>💾 Laufwerke</h3>Liest die SMART-Werte aus und schätzt den Zustand ein.</td>
+    <td width="33%" align="center" valign="top"><h3>📝 Aufzeichnung</h3>Speichert Messwerte als CSV-Datei, zum Beispiel für Excel. Einschalten unter <b>Einstellungen → Allgemein</b>.</td>
+    <td width="33%" align="center" valign="top"><h3>🎨 Designs</h3>23 fertige, ein eigenes und Farben passend zum Hersteller. Fast alle mit Glas-Look und bewegtem Hintergrund.</td>
+  </tr>
+</table>
 
-### Spielberichte
+### 🎮 Spielberichte
 
 PCPeek erkennt Spiele auf Wunsch von selbst und schreibt mit. Danach siehst du FPS, 1 % Low, Temperaturen und
 verständliche Hinweise, zum Beispiel ob die Grafikkarte durch Hitze gebremst wurde.
 
 <img src="docs/bilder/spielbericht.png" alt="Spielbericht mit FPS, Temperaturen und Hinweisen">
 
-### HUD im Spiel
+### 🖥️ HUD im Spiel
 
 Du bestimmst, welche Werte zu sehen sind, und ziehst das HUD mit der Maus an die richtige Stelle. Schrift, Farben und
 Hintergrund lassen sich ändern. Für OLED-Bildschirme gibt es einen Schutz, der das Einbrennrisiko senkt.
@@ -54,23 +65,23 @@ Hintergrund lassen sich ändern. Für OLED-Bildschirme gibt es einen Schutz, der
 > [!NOTE]
 > Das HUD funktioniert in Spielen im Fenster- und im randlosen Modus. Im exklusiven Vollbild verdeckt das Spiel das HUD.
 
-### Jeder Kern, jeder Thread
+### 🧠 Jeder Kern, jeder Thread
 
 Auf der Prozessor-Seite bekommt jeder Kern eine eigene Kachel. Schafft ein Kern zwei Aufgaben gleichzeitig, zeigt PCPeek
 beide Threads einzeln. Das gilt für Intel und AMD und lässt sich mit einem Schalter ausblenden.
 
 <img src="docs/bilder/prozessor.png" alt="Prozessor-Seite mit einem Graphen pro Thread">
 
-### Alles im Detail
+### 🔍 Alles im Detail
 
 <table>
   <tr>
     <td width="50%"><img src="docs/bilder/grafikkarte.png" alt="Ausführliche Seite der Grafikkarte"></td>
-    <td width="50%"><img src="docs/bilder/sensoren.png" alt="Liste der Sensoren des Prozessors"></td>
+    <td width="50%"><img src="docs/bilder/sensoren.png" alt="Sensoren des Prozessors nach Gruppen, darüber ein großer Verlauf"></td>
   </tr>
   <tr>
     <td align="center"><b>Ausführliche Seiten</b><br>Mit Resizable BAR, PCIe-Anbindung und Treiber</td>
-    <td align="center"><b>Alle Sensoren</b><br>Auf Wunsch mit Farben je nach Temperatur</td>
+    <td align="center"><b>Alle Sensoren</b><br>Nach Gruppen sortiert, mit Verlauf für jeden Wert</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/bilder/benchmark.png" alt="Benchmark mit einem 3D-Bild"></td>
@@ -82,7 +93,7 @@ beide Threads einzeln. Das gilt für Intel und AMD und lässt sich mit einem Sch
   </tr>
 </table>
 
-### Designs
+### 🎨 Designs
 
 <img src="docs/bilder/designs.png" alt="Sechs Designs: Standard, Himmel, Lava, Zuckerwatte, Neon und Bauplan">
 
@@ -128,7 +139,7 @@ ist meist PawnIO noch nicht installiert.
 <summary><b>Warum fehlen Sensoren in der Liste?</b></summary>
 <br>
 
-Sensoren, die bisher nur 0 oder gar nichts gemeldet haben, sind ausgeblendet. Mit „Inaktive zeigen“ werden sie sichtbar.
+Sensoren, die bisher nur 0 oder gar nichts gemeldet haben, sind ausgeblendet. Das Menü mit den drei Punkten zeigt sie mit „Inaktive zeigen“ an.
 </details>
 
 <details>
@@ -176,3 +187,10 @@ Gewähr, du benutzt es auf eigene Verantwortung. Für die fremden Bausteine gelt
 Welche fremde Software im fertigen Programm steckt und unter welcher Lizenz, steht in den
 [Lizenzhinweisen](licenses/THIRD-PARTY-NOTICES.md) (auf Englisch). Alle Produkt- und Firmennamen gehören ihren
 Eigentümern. PCPeek hat mit diesen Firmen nichts zu tun.
+
+<div align="center">
+<br>
+
+Gefällt dir PCPeek? Dann lass gern einen ⭐ da.
+
+</div>

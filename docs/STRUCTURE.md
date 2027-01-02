@@ -1,7 +1,8 @@
 # Structure of the source code
 
 - `MainWindow.xaml.vb`: reading loop, navigation, title bar
-- `MainWindow.Table.vb`: search, filters, sorting, favorites
+- `MainWindow.Table.vb`: groups on the left, table on the right, search, filters, sorting, favorites
+- `MainWindow.SensorCard.vb`: the chosen sensor above the table, with its graph
 - `MainWindow.Logging.vb`: recording to a file
 - `MainWindow.Options.vb`, `Views/ThemePreview.vb`: settings page, drivers, backup; small picture of each theme
 - `MainWindow.Hud.vb`, `Views/HudWindow.xaml`: overlay for games
@@ -29,11 +30,13 @@
 - `MainWindow.Drives.vb`, `Services/DriveReader.vb`, `Services/SmartNames.vb`: SMART values of drives
 - `MainWindow.Alerts.vb`, `Services/AlertMonitor.vb`, `Views/AlertWindow.xaml`, `Views/AlertCard.xaml`: warnings
 - `Services/HardwareService.vb`: the only place that talks to LibreHardwareMonitor
-- `Services/SensorTree.vb`: turns the sensors into the lines of the table
+- `Services/SensorTree.vb`: turns the sensors into the groups and the lines of the table
+- `Services/GraphScale.vb`: round limits for the graph above the table
 - `Services/SensorPicker.vb`: picks the values for headings and tiles
 - `Models/HardwareFacts.vb`, `Services/CardChips.vb`: what is built into this PC, shown as short chips on the tiles
 - `Services/CardMakers.vb`: who built the graphics card, for example ASUS or Palit
 - `Services/GraphicsReader.vb`: Resizable BAR, PCI Express connection and driver of the graphics card
+- `MainWindow.Sync.vb`, `Services/SyncReader.vb`, `Models/SyncStatus.vb`: G-SYNC (NVIDIA) and FreeSync (AMD)
 - `Services/ShortPauses.vb`: lets LibreHardwareMonitor start faster
 - `Services/MemoryReader.vb`: how full the memory is, until the memory modules have been found
 - `Services/NetworkReader.vb`: speed and addresses of the network adapters

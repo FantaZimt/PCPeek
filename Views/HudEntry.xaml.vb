@@ -42,7 +42,7 @@ Namespace Views
             ' Percent and degrees fit a scale of 0 to 100; clocks, fans and watts do not.
             Dim kind = snapshot.GetKind(item.Source)
             Graph.UsesOwnScale = SensorFormat.Unit(kind) <> "%" AndAlso kind <> ReadingKind.Temperature
-            Graph.Visibility = If(item.ShowGraph, Visibility.Visible, Visibility.Collapsed)
+            Graph.Visibility = If(item.ShowGraph AndAlso item.HasGraph, Visibility.Visible, Visibility.Collapsed)
             If isNewMeasurement Then Graph.Add(reading?.Value)
         End Sub
 

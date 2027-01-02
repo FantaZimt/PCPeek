@@ -28,6 +28,7 @@ Namespace Models
                 Case ReadingKind.Conductivity : Return v.ToString("N1") & " µS/cm"
                 Case ReadingKind.Fps : Return v.ToString("N0") & " FPS"
                 Case ReadingKind.Latency : Return v.ToString("N1") & " ms"
+                Case ReadingKind.Sync : Return Services.Strings.T("Sync." & CType(CInt(v), SyncState).ToString())
                 Case Else : Return v.ToString("#,##0.###")
             End Select
         End Function

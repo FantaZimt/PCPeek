@@ -43,13 +43,13 @@ Partial Class MainWindow
         CheckChoice(OledChoices, hud.OledProtection)
         OnlyFullscreenToggle.IsChecked = hud.OnlyFullscreen
         SetUpHudColors()
-        AddSourceButtons(HudAddButtons, AddressOf HudAdd_Click)
+        AddSourceButtons(HudAddButtons, MetricSnapshot.StandardSources, AddressOf HudAdd_Click)
         ShowHudTexts()
     End Sub
 
     ' Buttons that add a standard value, used by the HUD page and the warnings page.
-    Private Sub AddSourceButtons(panel As Panel, handler As RoutedEventHandler)
-        For Each source In MetricSnapshot.StandardSources
+    Private Sub AddSourceButtons(panel As Panel, sources As IEnumerable(Of String), handler As RoutedEventHandler)
+        For Each source In sources
             Dim title As New TextBlock()
             title.SetResourceReference(TextBlock.TextProperty, "Metric." & source.Substring(MetricSnapshot.Prefix.Length))
             Dim content As New StackPanel() With {.Orientation = Orientation.Horizontal}

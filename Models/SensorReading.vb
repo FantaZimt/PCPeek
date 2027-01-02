@@ -33,6 +33,8 @@ Namespace Models
         Humidity
         Fps
         Latency
+        ''' <summary>G-SYNC or FreeSync; the value is a SyncState.</summary>
+        Sync
         Unknown
     End Enum
 

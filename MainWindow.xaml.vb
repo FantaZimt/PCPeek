@@ -5,7 +5,8 @@ Imports PCPeek.Services
 Imports PCPeek.Views
 
 ' Reading sensors, navigation and window frame.
-' Other parts: MainWindow.Table.vb (sensor table), MainWindow.Logging.vb (recording), MainWindow.Options.vb (settings),
+' Other parts: MainWindow.Table.vb (sensor table), MainWindow.SensorCard.vb (graph above it),
+' MainWindow.Logging.vb (recording), MainWindow.Options.vb (settings),
 ' MainWindow.Hud.vb and MainWindow.HudColors.vb (overlay), MainWindow.Alerts.vb (warnings),
 ' MainWindow.Drives.vb (SMART values), MainWindow.Frames.vb (FPS and latency),
 ' MainWindow.Benchmarks.vb, MainWindow.Tray.vb,
@@ -55,7 +56,7 @@ Class MainWindow
         RestoreWindow()
 
         _query.ShowInactive = _settings.ShowInactive
-        InactiveToggle.IsChecked = _settings.ShowInactive
+        GroupList.ItemsSource = _groups
         SensorList.ItemsSource = _rows
         SetUpSettings()
         SetUpOverview()
@@ -153,7 +154,8 @@ Class MainWindow
         ShowOverview()
         UpdateFrameMeter()
         _frames = _frameMeter.Read(NativeMethods.GetForegroundProcessId())
-        _snapshot = New MetricSnapshot(readings, _frames)
+        UpdateSync()
+        _snapshot = New MetricSnapshot(readings, _frames, _facts.Sync)
         TrackGame()
         ContinueWaitingUpdate(AddressOf UpdateSource.LoadAsync)
         CheckAlerts()
@@ -161,7 +163,7 @@ Class MainWindow
         ShowHudValues(True)
         ShowTrayTip()
         WriteLog(readings)
-        ResetButton.IsEnabled = True
+        _canReset = True
         SetEngineState(EngineState.Live)
     End Sub
 
@@ -228,7 +230,7 @@ Class MainWindow
 
         HidePreview(False)
         OverviewPanel.Visibility = VisibleIf(isDashboard)
-        KindFilters.Visibility = VisibleIf(page <> TreeQuery.Favorites)
+        KindFilters.Visibility = VisibleIf(page = TreeQuery.AllSensors)
         SensorPanel.Visibility = VisibleIf(isTable)
         StorageViews.Visibility = VisibleIf(isStorage)
         SmartPanel.Visibility = VisibleIf(isSmart)

@@ -22,6 +22,12 @@ Namespace Views
         ''' <summary>True scales to the highest value shown, for clocks, watts or fan speeds.</summary>
         Public Property UsesOwnScale As Boolean
 
+        ''' <summary>Value at the bottom edge.</summary>
+        Public Property Lowest As Double
+
+        ''' <summary>Value at the top edge, or Nothing for the usual scale.</summary>
+        Public Property Highest As Double?
+
         Public Shared ReadOnly StrokeProperty As DependencyProperty = DependencyProperty.Register(
             NameOf(Stroke), GetType(Brush), GetType(Sparkline),
             New FrameworkPropertyMetadata(Brushes.Orange, FrameworkPropertyMetadataOptions.AffectsRender))
@@ -66,13 +72,14 @@ Namespace Views
 
             Dim linePen As New Pen(Stroke, 1.6) With {.LineJoin = PenLineJoin.Round}
             Dim newest = _points(_points.Count - 1).Time
-            Dim highest = 100.0
-            If UsesOwnScale Then highest = Math.Max(0.001, _points.Max(Function(entry) CDbl(If(entry.Value, 0.0F))) * 1.15)
+            Dim usual = 100.0
+            If UsesOwnScale Then usual = Math.Max(0.001, _points.Max(Function(entry) CDbl(If(entry.Value, 0.0F))) * 1.15)
+            Dim top = If(Highest, usual)
             Dim segment As New List(Of Point)()
             For Each entry In _points
                 If entry.Value.HasValue Then
                     Dim age = (newest - entry.Time).TotalSeconds / Window.TotalSeconds
-                    Dim level = Math.Clamp(entry.Value.Value / highest, 0, 1)
+                    Dim level = Math.Clamp((entry.Value.Value - Lowest) / (top - Lowest), 0, 1)
                     segment.Add(New Point(width * (1 - age), 1 + (height - 2) * (1 - level)))
                 Else
                     DrawSegment(context, segment, linePen, height)

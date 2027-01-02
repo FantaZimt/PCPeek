@@ -1,5 +1,5 @@
 Namespace Models
-    ''' <summary>A line in the sensor tree: a device, a type of sensor, or a sensor.</summary>
+    ''' <summary>A line of the sensor page: a device, a type of sensor, or a sensor.</summary>
     Public MustInherit Class TableRow
         Inherits ObservableObject
 
@@ -26,11 +26,11 @@ Namespace Models
         All
     End Enum
 
-    ''' <summary>A line that opens and closes the lines below it.</summary>
+    ''' <summary>A group of sensors: an entry on the left, and a heading in the table if it shows several groups.</summary>
     Public MustInherit Class HeadingRow
         Inherits TableRow
 
-        Private _isExpanded As Boolean
+        Private _isSelected As Boolean
         Private _summary As String = ""
         Private _count As Integer
         Private _favorites As FavoriteShare
@@ -62,12 +62,16 @@ Namespace Models
         ''' <summary>The sensors the live summary is made of.</summary>
         Public Property Sensors As IReadOnlyList(Of SensorModel) = Array.Empty(Of SensorModel)()
 
-        Public Property IsExpanded As Boolean
+        ''' <summary>Names the symbol in the template GroupTile.</summary>
+        Public MustOverride ReadOnly Property Symbol As String
+
+        ''' <summary>True if the table shows the sensors of this group.</summary>
+        Public Property IsSelected As Boolean
             Get
-                Return _isExpanded
+                Return _isSelected
             End Get
             Set(newValue As Boolean)
-                SetField(_isExpanded, newValue)
+                SetField(_isSelected, newValue)
             End Set
         End Property
 
@@ -90,38 +94,64 @@ Namespace Models
         End Property
     End Class
 
+    ''' <summary>The entry that shows all devices at once.</summary>
+    Public Class AllRow
+        Inherits HeadingRow
+
+        Public Sub New(key As String, title As String)
+            MyBase.New(key, title)
+        End Sub
+
+        Public Overrides ReadOnly Property Symbol As String = "All"
+    End Class
+
     Public Class DeviceRow
         Inherits HeadingRow
 
-        Public Sub New(key As String, title As String, categoryName As String, category As HardwareCategory)
+        Public Sub New(key As String, title As String, category As HardwareCategory)
             MyBase.New(key, title)
-            Me.CategoryName = categoryName
             Me.Category = category
+            Symbol = category.ToString()
         End Sub
 
-        Public ReadOnly Property CategoryName As String
+        Public Overrides ReadOnly Property Symbol As String
         Public ReadOnly Property Category As HardwareCategory
     End Class
 
     Public Class KindRow
         Inherits HeadingRow
 
+        Private _isNested As Boolean
+
         Public Sub New(key As String, title As String, kind As ReadingKind)
             MyBase.New(key, title)
             Me.Kind = kind
+            Symbol = kind.ToString()
         End Sub
 
+        Public Overrides ReadOnly Property Symbol As String
         Public ReadOnly Property Kind As ReadingKind
+
+        ''' <summary>True if the entry stands below its device on the left.</summary>
+        Public Property IsNested As Boolean
+            Get
+                Return _isNested
+            End Get
+            Set(newValue As Boolean)
+                SetField(_isNested, newValue)
+            End Set
+        End Property
     End Class
 
     Public Class SensorRow
         Inherits TableRow
 
-        Public Sub New(sensor As SensorModel, name As String, detail As String, isNested As Boolean)
+        Private _isSelected As Boolean
+
+        Public Sub New(sensor As SensorModel, name As String, detail As String)
             Me.Sensor = sensor
             Me.Name = name
             Me.Detail = detail
-            Me.IsNested = isNested
         End Sub
 
         Public Overrides ReadOnly Property MarkKey As String
@@ -132,8 +162,17 @@ Namespace Models
 
         Public ReadOnly Property Sensor As SensorModel
         Public ReadOnly Property Name As String
-        ''' <summary>Second column: the type, the device, or nothing if the heading already says it.</summary>
+        ''' <summary>Second column: the type, or nothing if the group already says it.</summary>
         Public ReadOnly Property Detail As String
-        Public ReadOnly Property IsNested As Boolean
+
+        ''' <summary>True if the card above the table shows this sensor.</summary>
+        Public Property IsSelected As Boolean
+            Get
+                Return _isSelected
+            End Get
+            Set(newValue As Boolean)
+                SetField(_isSelected, newValue)
+            End Set
+        End Property
     End Class
 End Namespace

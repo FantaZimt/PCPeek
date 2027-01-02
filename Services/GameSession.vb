@@ -22,6 +22,8 @@ Namespace Services
         Private ReadOnly _graphicsHeat As New Share()
         Private ReadOnly _graphicsPower As New Share()
         Private ReadOnly _processorHeat As New Share()
+        Private ReadOnly _gsync As New Share()
+        Private ReadOnly _freeSync As New Share()
         Private ReadOnly _watch As Stopwatch = Stopwatch.StartNew()
         Private _step As Double = ShortestStep
         Private _currentSeconds As Double
@@ -67,6 +69,7 @@ Namespace Services
             _graphicsHeat.Add(limits.GraphicsHeat, seconds)
             _graphicsPower.Add(limits.GraphicsPower, seconds)
             _processorHeat.Add(limits.ProcessorHeat, seconds)
+            AddSync(snapshot.Sync, seconds)
 
             For Each key In GraphKeys
                 AddTo(_current, key, snapshot, seconds)
@@ -79,7 +82,8 @@ Namespace Services
             Dim report As New GameReport() With {
                 .Game = Name, .StartedAt = StartedAt, .PlayedSeconds = Math.Round(PlayedSeconds), .StepSeconds = _step,
                 .AverageFps = Rounded(Frames.GetAverageFps()), .LowFps = Rounded(Frames.GetLowFps()),
-                .GraphicsHeatShare = _graphicsHeat.Result, .GraphicsPowerShare = _graphicsPower.Result, .ProcessorHeatShare = _processorHeat.Result}
+                .GraphicsHeatShare = _graphicsHeat.Result, .GraphicsPowerShare = _graphicsPower.Result, .ProcessorHeatShare = _processorHeat.Result,
+                .GsyncShare = _gsync.Result, .FreeSyncShare = _freeSync.Result}
             For Each key In ValueKeys.Where(Function(entry) _totals.ContainsKey(entry))
                 Dim total = _totals(key)
                 report.Values.Add(New GameValue() With {.Key = key, .Average = Rounded(total.Average).Value, .Highest = Rounded(total.Highest).Value})
@@ -89,6 +93,16 @@ Namespace Services
             Next
             Return report
         End Function
+
+        Private Sub AddSync(sync As SyncStatus, seconds As Double)
+            ' Right after switching back to the game, the last answer can still be about another window. A benchmark runs inside this app.
+            If IsBenchmark OrElse sync Is Nothing OrElse Not sync.Front.HasValue OrElse sync.ProcessId <> ProcessId Then Return
+            If sync.IsFreeSync Then
+                If sync.Front.Value <> SyncState.Unsupported Then _freeSync.Add(sync.Front.Value = SyncState.Ready, seconds)
+            ElseIf sync.Front.Value >= SyncState.Ready Then
+                _gsync.Add(sync.Front.Value = SyncState.Active, seconds)
+            End If
+        End Sub
 
         Private Function FindValue(key As String, snapshot As MetricSnapshot) As Single?
             If key = DriveKey Then Return DriveTemperature

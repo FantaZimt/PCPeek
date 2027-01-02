@@ -4,6 +4,8 @@ Namespace Models
         Public Property Memory As New MemoryFacts()
         Public Property Board As New BoardInfo()
         Public Property GraphicsCards As IReadOnlyList(Of GraphicsFacts) = Array.Empty(Of GraphicsFacts)()
+        ''' <summary>G-SYNC or FreeSync. Nothing if the graphics card does not know it. Refreshed while it is shown.</summary>
+        Public Property Sync As SyncStatus
         ''' <summary>0 if the mainboard does not tell.</summary>
         Public Property CoreCount As Integer
         Public Property ThreadCount As Integer

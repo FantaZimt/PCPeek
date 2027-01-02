@@ -13,7 +13,7 @@ Partial Class MainWindow
     ' In the order of the grid columns. An empty key is a column without a heading.
     Private Shared ReadOnly SensorColumns As (Key As String, Title As String)() = {
         ("", ""), ("Name", "Column.Sensor"), ("Type", "Column.Type"), ("Value", "Column.Current"),
-        ("Minimum", "Column.Minimum"), ("Average", "Column.Average"), ("Maximum", "Column.Maximum"), ("", "")}
+        ("Minimum", "Column.Minimum"), ("Average", "Column.Average"), ("Maximum", "Column.Maximum")}
     Private Shared ReadOnly SmartColumns As (Key As String, Title As String)() = {
         ("", ""), ("SmartName", "Smart.Column.Name"), ("SmartRaw", "Smart.Column.Raw"), ("SmartCurrent", "Smart.Column.Current"),
         ("SmartWorst", "Smart.Column.Worst"), ("SmartThreshold", "Smart.Column.Threshold")}
@@ -35,10 +35,8 @@ Partial Class MainWindow
 
     Private Sub ApplyRowMarks()
         Dim colors = _settings.TableColors.Rows
-        Dim device As TableRow = Nothing
-        For Each row In _rows
-            If TypeOf row Is DeviceRow Then device = row
-            row.Mark = If(ColorMark.Find(colors, row.MarkKey), ColorMark.FindSoft(colors, GetParentKeys(row, device)))
+        For Each row In _groups.Concat(_rows)
+            row.Mark = If(ColorMark.Find(colors, row.MarkKey), ColorMark.FindSoft(colors, GetParentKeys(row)))
         Next
         For Each attribute In SmartList.Items.OfType(Of DriveAttribute)()
             attribute.Mark = ColorMark.Find(_settings.TableColors.Rows, attribute.MarkKey)
@@ -46,13 +44,14 @@ Partial Class MainWindow
     End Sub
 
     ' A row without its own color takes a weaker one from the group or the device it belongs to, the nearest first.
-    Private Shared Iterator Function GetParentKeys(row As TableRow, device As TableRow) As IEnumerable(Of String)
+    Private Shared Iterator Function GetParentKeys(row As TableRow) As IEnumerable(Of String)
         If TypeOf row Is SensorRow Then
             Dim reading = DirectCast(row, SensorRow).Sensor.Reading
-            ' Also on pages that leave out the heading of the group.
             Yield $"{reading.HardwareId}#{reading.Kind}"
+            Yield reading.HardwareId
+        ElseIf TypeOf row Is KindRow Then
+            Yield DirectCast(row, KindRow).Sensors(0).Reading.HardwareId
         End If
-        If device IsNot Nothing AndAlso device IsNot row Then Yield device.MarkKey
     End Function
 
     Private Sub ApplyColumnMarks()
@@ -101,7 +100,7 @@ Partial Class MainWindow
         If TypeOf line Is SensorRow Then
             title = DirectCast(line, SensorRow).Name
             key = DirectCast(line, SensorRow).MarkKey
-        ElseIf TypeOf line Is HeadingRow Then
+        ElseIf TypeOf line Is HeadingRow AndAlso TypeOf line IsNot AllRow Then
             title = DirectCast(line, HeadingRow).Title
             key = DirectCast(line, HeadingRow).MarkKey
         ElseIf TypeOf line Is DriveAttribute Then

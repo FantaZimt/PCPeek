@@ -2,6 +2,17 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## 1.22.0 (2027-01-02)
+
+### Verbessert
+- **Sensor-Seiten neu aufgebaut:** Links wählst du die Gruppe, zum Beispiel Temperatur oder Takt, rechts stehen nur noch ihre Werte. Der angeklickte Sensor erscheint oben groß mit Verlauf. Bei „Alle Sensoren“ und den Favoriten stehen links die Geräte.
+- **Ruhigere Tabelle:** Die Zahlen stehen rechtsbündig untereinander, und die Symbole für Farbe, HUD und Warnung erscheinen erst unter der Maus. „Statistik zurücksetzen“ und „Inaktive zeigen“ sind jetzt im Menü mit den drei Punkten.
+
+## 1.21.0 (2027-01-02)
+
+### Neu
+- **G-SYNC und FreeSync:** Die Grafikkarten-Seite zeigt, ob dein Monitor bereit ist. Auf Wunsch steht es auch im HUD, und der Spielbericht sagt, wie lange G-SYNC aktiv war. Bei AMD lässt sich nur auslesen, ob FreeSync eingeschaltet ist.
+
 ## 1.20.0 (2027-01-02)
 
 ### Neu

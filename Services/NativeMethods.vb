@@ -47,6 +47,36 @@ Namespace Services
         End Structure
 
         <StructLayout(LayoutKind.Sequential)>
+        Private Structure ScreenPoint
+            Public X As Integer
+            Public Y As Integer
+        End Structure
+
+        <StructLayout(LayoutKind.Sequential, CharSet:=CharSet.Unicode)>
+        Private Structure MonitorDetails
+            Public Size As Integer
+            Public Area As ScreenRect
+            Public WorkArea As ScreenRect
+            Public Flags As UInteger
+            <MarshalAs(UnmanagedType.ByValTStr, SizeConst:=32)>
+            Public Name As String
+        End Structure
+
+        Private Const NearestMonitor As UInteger = 2
+
+        <DllImport("user32.dll")>
+        Private Function MonitorFromPoint(point As ScreenPoint, flags As UInteger) As IntPtr
+        End Function
+
+        <DllImport("user32.dll")>
+        Private Function MonitorFromWindow(window As IntPtr, flags As UInteger) As IntPtr
+        End Function
+
+        <DllImport("user32.dll", CharSet:=CharSet.Unicode, EntryPoint:="GetMonitorInfoW")>
+        Private Function GetMonitorDetails(monitor As IntPtr, ByRef details As MonitorDetails) As <MarshalAs(UnmanagedType.Bool)> Boolean
+        End Function
+
+        <StructLayout(LayoutKind.Sequential)>
         Private Structure DeviceNumber
             Public DeviceType As Integer
             Public Number As Integer
@@ -179,6 +209,23 @@ Namespace Services
             GC.KeepAlive(collect)
             ' The primary monitor always starts at 0, 0.
             Return areas.OrderBy(Function(area) If(area.Left = 0 AndAlso area.Top = 0, 0, 1)).ThenBy(Function(area) area.Left).ToList()
+        End Function
+
+        ''' <summary>For example "\\.\DISPLAY1", in the same order as GetMonitors.</summary>
+        Public Function GetMonitorNames() As List(Of String)
+            Return GetMonitors().Select(
+                Function(area) GetMonitorName(MonitorFromPoint(New ScreenPoint() With {.X = area.Left, .Y = area.Top}, NearestMonitor))).ToList()
+        End Function
+
+        ''' <summary>The monitor with the window in front; "" if there is none.</summary>
+        Public Function GetForegroundMonitorName() As String
+            Dim window = GetForegroundWindow()
+            Return If(window = IntPtr.Zero, "", GetMonitorName(MonitorFromWindow(window, NearestMonitor)))
+        End Function
+
+        Private Function GetMonitorName(monitor As IntPtr) As String
+            Dim details As New MonitorDetails() With {.Size = Marshal.SizeOf(Of MonitorDetails)()}
+            Return If(GetMonitorDetails(monitor, details), details.Name, "")
         End Function
 
         ''' <summary>The area that holds all monitors. Left and top can be negative.</summary>

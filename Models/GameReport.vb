@@ -22,6 +22,10 @@ Namespace Models
         Public Property GraphicsHeatShare As Double?
         Public Property GraphicsPowerShare As Double?
         Public Property ProcessorHeatShare As Double?
+        ''' <summary>How long G-SYNC was in use. Nothing if the monitor was not ready for it.</summary>
+        Public Property GsyncShare As Double?
+        ''' <summary>How long FreeSync was switched on. The driver of AMD does not tell whether it was in use.</summary>
+        Public Property FreeSyncShare As Double?
         ''' <summary>Time between two points of the graphs.</summary>
         Public Property StepSeconds As Double
         Public Property Series As New Dictionary(Of String, List(Of Single?))()

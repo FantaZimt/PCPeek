@@ -27,6 +27,7 @@ Partial Class MainWindow
         ShowPage()
         DetailPanel.ScrollToTop()
         If _detailPage = DetailBuilder.Memory Then ReadMemoryUsers()
+        If _detailPage = DetailBuilder.Graphics Then UpdateSync()
     End Sub
 
     ' From the sensors of a device to its detail page.

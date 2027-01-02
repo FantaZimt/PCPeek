@@ -23,6 +23,20 @@ Namespace Services
         Public Property Sort As SortColumn
         Public Property SortDescending As Boolean
 
+        ''' <summary>The type filter. Only the page with all sensors offers it.</summary>
+        Public ReadOnly Property ActiveFilter As String
+            Get
+                Return If(Page = AllSensors, KindFilter, "All")
+            End Get
+        End Property
+
+        ''' <summary>True for a mixed selection, which is listed without a heading per type.</summary>
+        Public ReadOnly Property IsSelection As Boolean
+            Get
+                Return Page = Favorites OrElse IsSearching OrElse ActiveFilter <> "All"
+            End Get
+        End Property
+
         Public ReadOnly Property IsSearching As Boolean
             Get
                 Return Not String.IsNullOrWhiteSpace(SearchText)
@@ -40,28 +54,32 @@ Namespace Services
     End Class
 
     ''' <summary>
-    ''' Turns the sensors into the flat list of lines the table shows. Closed sections produce no lines,
-    ''' so the window never has to deal with sensors nobody is looking at.
+    ''' Turns the sensors into two lists: the groups on the left, and the lines of the chosen group on the right.
     ''' </summary>
     Public Class SensorTree
-        ' Small groups stay open and need no extra level for the sensor type.
-        Private Const FewDevices As Integer = 3
+        ' Devices with so few sensors need no extra level for the sensor type.
         Private Const FewSensors As Integer = 8
 
         ' Rows are reused, so the window only has to add or remove what really changed.
         Private ReadOnly _rows As New Dictionary(Of String, TableRow)()
-        Private ReadOnly _clicked As New Dictionary(Of String, Boolean)()
-        Private ReadOnly _clickedAll As New Dictionary(Of String, Boolean)()
+        ' The group the user has clicked, separately for every page and search.
+        Private ReadOnly _chosen As New Dictionary(Of String, String)()
 
-        ''' <summary>Number of sensors in the last result, including those in closed sections.</summary>
+        ''' <summary>The list on the left.</summary>
+        Public Property Groups As New List(Of TableRow)()
+        ''' <summary>The group whose sensors are shown, or Nothing if there are no sensors.</summary>
+        Public Property Selected As HeadingRow
+        ''' <summary>Name of the device if the page shows only one, otherwise empty.</summary>
+        Public Property DeviceName As String = ""
+        ''' <summary>Number of sensors on the page, including those in other groups.</summary>
         Public Property VisibleCount As Integer
         ''' <summary>Number of sensors that were left out because they are inactive.</summary>
         Public Property InactiveCount As Integer
-        ''' <summary>False if the column with the type of each sensor would be mostly empty or the same everywhere.</summary>
+        ''' <summary>False if the column with the type of each sensor would be empty or the same everywhere.</summary>
         Public Property ShowsType As Boolean
 
+        ''' <summary>Fills Groups and returns the lines of the chosen one.</summary>
         Public Function Build(sensors As IEnumerable(Of SensorModel), view As TreeQuery) As List(Of TableRow)
-            Dim result As New List(Of TableRow)()
             Dim matching = sensors.Where(Function(sensor) BelongsToPage(sensor, view)).ToList()
             Dim visible = matching.Where(Function(sensor) view.ShowInactive OrElse sensor.IsActive OrElse sensor.IsFavorite).ToList()
             VisibleCount = visible.Count
@@ -72,46 +90,100 @@ Namespace Services
                 OrderBy(Function(device) device.First().Reading.Category).
                 ThenBy(Function(device) device.Min(Function(sensor) sensor.Index)).
                 Select(Function(device) device.ToList()).ToList()
-            Dim withType = devices.Where(Function(device) device.Count <= FewSensors).Sum(Function(device) device.Count)
-            ShowsType = Not view.Category.HasValue OrElse view.KindFilter = "Other" OrElse
-                        (view.KindFilter = "All" AndAlso (view.IsSearching OrElse withType * 2 > visible.Count))
-            For Each device In devices
-                AddDevice(result, device, view, devices.Count)
-            Next
-            UpdateSummaries(result)
-            Return result
+            BuildGroups(devices, visible, view)
+
+            Dim lines As New List(Of TableRow)()
+            If TypeOf Selected Is KindRow Then
+                AddSensors(lines, Selected.Sensors, view, False)
+            ElseIf TypeOf Selected Is DeviceRow Then
+                AddDevice(lines, Selected.Sensors, view)
+            Else
+                For Each device In devices
+                    lines.Add(GetDevice(device, view))
+                    AddDevice(lines, device, view)
+                Next
+            End If
+            ShowsType = lines.OfType(Of SensorRow)().Where(Function(line) line.Detail <> "").Select(Function(line) line.Detail).Distinct().Count() > 1
+            UpdateSummaries(Groups.Concat(lines))
+            Return lines
         End Function
 
         ''' <summary>Refreshes the live texts in the headings.</summary>
         Public Shared Sub UpdateSummaries(rows As IEnumerable(Of TableRow))
-            For Each heading In rows.OfType(Of HeadingRow)()
+            For Each heading In rows.OfType(Of HeadingRow)().Distinct()
                 Dim readings = heading.Sensors.Select(Function(sensor) sensor.Reading).ToList()
-                Dim device = TryCast(heading, DeviceRow)
-                If device IsNot Nothing Then
-                    heading.Summary = SensorPicker.Describe(device.Category, readings)
-                Else
+                If TypeOf heading Is DeviceRow Then
+                    heading.Summary = SensorPicker.Describe(DirectCast(heading, DeviceRow).Category, readings)
+                ElseIf TypeOf heading Is KindRow Then
                     heading.Summary = SensorPicker.DescribeRange(DirectCast(heading, KindRow).Kind, readings)
                 End If
             Next
         End Sub
 
-        Public Sub Toggle(heading As HeadingRow)
-            _clicked(heading.Key) = Not heading.IsExpanded
+        ''' <summary>Remembers which group the user wants to see on this page.</summary>
+        Public Sub Choose(heading As HeadingRow, view As TreeQuery)
+            _chosen(GetPlace(view)) = heading.Key
         End Sub
 
-        ''' <summary>Opens or closes everything on the current page.</summary>
-        Public Sub SetAll(view As TreeQuery, expanded As Boolean)
-            Dim scope = GetScope(view)
-            For Each key In _clicked.Keys.Where(Function(clickedKey) clickedKey.StartsWith(scope, StringComparison.Ordinal)).ToList()
-                _clicked.Remove(key)
-            Next
-            _clickedAll(scope) = expanded
-        End Sub
-
-        ''' <summary>Forgets all rows, needed after a language change. What is open stays open.</summary>
+        ''' <summary>Forgets all rows, needed after a language change. The chosen groups stay.</summary>
         Public Sub ClearRows()
             _rows.Clear()
         End Sub
+
+        Private Sub BuildGroups(devices As List(Of List(Of SensorModel)), visible As List(Of SensorModel), view As TreeQuery)
+            Groups = New List(Of TableRow)()
+            Selected = Nothing
+            DeviceName = ""
+            If devices.Count = 0 Then Return
+
+            Dim chosenKey As String = Nothing
+            _chosen.TryGetValue(GetPlace(view), chosenKey)
+            If devices.Count = 1 AndAlso Not view.IsSelection Then
+                DeviceName = SensorNames.Display(devices(0)(0).Reading.Hardware)
+                Groups.Add(GetDevice(devices(0), view, True))
+                Dim kinds = GetKinds(devices(0), view, False)
+                If kinds.Count > 1 Then Groups.AddRange(kinds)
+                Selected = If(FindGroup(chosenKey), DirectCast(Groups(If(visible.Count > FewSensors AndAlso Groups.Count > 1, 1, 0)), HeadingRow))
+            Else
+                Dim allKey = GetScope(view) & "*"
+                Dim all = GetRow(allKey, Function() New AllRow(allKey, Strings.T("Table.AllDevices")))
+                FillHeading(all, visible)
+                all.Summary = Strings.T(If(devices.Count = 1, "Table.OneDevice", "Table.Devices"), devices.Count)
+                Groups.Add(all)
+                For Each device In devices
+                    Dim heading = GetDevice(device, view)
+                    Groups.Add(heading)
+                    ' Only the chosen device shows its types, so the list stays short.
+                    If Not view.IsSelection AndAlso device.Count > FewSensors AndAlso IsInside(If(chosenKey, GetDefaultKey(devices, view)), heading.Key) Then
+                        Groups.AddRange(GetKinds(device, view, True))
+                    End If
+                Next
+                Selected = If(FindGroup(chosenKey), If(FindGroup(GetDefaultKey(devices, view)), all))
+            End If
+            For Each heading In Groups.OfType(Of HeadingRow)()
+                heading.IsSelected = heading Is Selected
+            Next
+        End Sub
+
+        Private Function FindGroup(key As String) As HeadingRow
+            Return Groups.OfType(Of HeadingRow)().FirstOrDefault(Function(heading) heading.Key = key)
+        End Function
+
+        Private Shared Function IsInside(key As String, deviceKey As String) As Boolean
+            Return key = deviceKey OrElse key.StartsWith(deviceKey & "#", StringComparison.Ordinal)
+        End Function
+
+        ' A selection shows everything it found, a page starts with its first device.
+        Private Shared Function GetDefaultKey(devices As List(Of List(Of SensorModel)), view As TreeQuery) As String
+            Dim scope = GetScope(view)
+            If view.IsSelection Then Return scope & "*"
+            If view.Category.HasValue AndAlso view.Category.Value = HardwareCategory.Network Then
+                ' Windows lists many unused adapters, often in front of the real one.
+                Dim main = SensorPicker.MainNetwork(devices.SelectMany(Function(device) device).Select(Function(sensor) sensor.Reading).ToList())
+                If main.Count > 0 Then Return scope & main(0).HardwareId
+            End If
+            Return scope & devices(0)(0).Reading.HardwareId
+        End Function
 
         Private Shared Function BelongsToPage(sensor As SensorModel, view As TreeQuery) As Boolean
             Dim reading = sensor.Reading
@@ -124,7 +196,7 @@ Namespace Services
 
             If view.Page = TreeQuery.Favorites Then Return sensor.IsFavorite
             If view.Category.HasValue AndAlso reading.Category <> view.Category.Value Then Return False
-            Return view.KindFilter = "All" OrElse view.KindFilter = GetFilterName(reading.Kind)
+            Return view.ActiveFilter = "All" OrElse view.ActiveFilter = GetFilterName(reading.Kind)
         End Function
 
         Private Shared Function GetFilterName(kind As ReadingKind) As String
@@ -136,52 +208,56 @@ Namespace Services
             End Select
         End Function
 
-        Private Sub AddDevice(result As List(Of TableRow), sensors As List(Of SensorModel), view As TreeQuery, deviceCount As Integer)
-            Dim first = sensors(0).Reading
-            Dim isSelection = view.Page = TreeQuery.Favorites OrElse view.IsSearching
-            Dim key = GetScope(view) & first.HardwareId
-            Dim heading = GetRow(key, Function() New DeviceRow(key, SensorNames.Display(first.Hardware), Strings.T("Page." & first.Category.ToString()), first.Category))
-            FillHeading(heading, sensors, isSelection OrElse view.KindFilter <> "All" OrElse
-                                          (view.Page <> TreeQuery.AllSensors AndAlso deviceCount <= FewDevices))
-            result.Add(heading)
-            If Not heading.IsExpanded Then Return
-
-            If isSelection OrElse view.KindFilter <> "All" OrElse sensors.Count <= FewSensors Then
-                For Each sensor In Sorted(sensors, view)
-                    result.Add(GetSensorRow("flat", sensor, Strings.T("Kind." & sensor.Reading.Kind.ToString()), False))
-                Next
+        ' Everything of one device, with a heading per type if there are many sensors.
+        Private Sub AddDevice(lines As List(Of TableRow), sensors As IReadOnlyList(Of SensorModel), view As TreeQuery)
+            If view.IsSelection OrElse sensors.Count <= FewSensors Then
+                AddSensors(lines, sensors, view, True)
                 Return
             End If
-
-            For Each group In sensors.GroupBy(Function(sensor) sensor.Reading.Kind).OrderBy(Function(kindGroup) SensorRules.KindOrder(kindGroup.Key))
-                Dim kind = group.Key
-                Dim members = group.ToList()
-                Dim kindKey = $"{key}#{kind}"
-                Dim kindHeading = GetRow(kindKey, Function() New KindRow(kindKey, Strings.T("Kind." & kind.ToString()), kind))
-                FillHeading(kindHeading, members, members.Count <= FewSensors)
-                result.Add(kindHeading)
-                If kindHeading.IsExpanded Then
-                    For Each sensor In Sorted(members, view)
-                        result.Add(GetSensorRow("nested", sensor, "", True))
-                    Next
-                End If
+            For Each kind In GetKinds(sensors, view, Nothing)
+                lines.Add(kind)
+                AddSensors(lines, kind.Sensors, view, False)
             Next
         End Sub
 
-        Private Sub FillHeading(heading As HeadingRow, sensors As List(Of SensorModel), openByDefault As Boolean)
+        Private Sub AddSensors(lines As List(Of TableRow), sensors As IReadOnlyList(Of SensorModel), view As TreeQuery, withType As Boolean)
+            For Each sensor In Sorted(sensors, view)
+                Dim detail = If(withType, Strings.T("Kind." & sensor.Reading.Kind.ToString()), "")
+                lines.Add(GetRow($"{If(withType, "flat", "nested")}|{sensor.Reading.Id}",
+                                 Function() New SensorRow(sensor, SensorNames.Display(sensor.Reading.Name), detail)))
+            Next
+        End Sub
+
+        ''' <param name="isOnlyOne">True if the name of the device already stands above the table.</param>
+        Private Function GetDevice(sensors As List(Of SensorModel), view As TreeQuery, Optional isOnlyOne As Boolean = False) As DeviceRow
+            Dim first = sensors(0).Reading
+            Dim key = GetScope(view) & first.HardwareId
+            Dim title = If(isOnlyOne, Strings.T("Table.AllValues"), SensorNames.Display(first.Hardware))
+            Dim heading = GetRow(If(isOnlyOne, "only|", "") & key, Function() New DeviceRow(key, title, first.Category))
+            FillHeading(heading, sensors)
+            Return heading
+        End Function
+
+        ''' <param name="isNested">Whether the group stands below its device on the left. Nothing leaves that as it is.</param>
+        Private Function GetKinds(sensors As IReadOnlyList(Of SensorModel), view As TreeQuery, isNested As Boolean?) As List(Of KindRow)
+            Dim result As New List(Of KindRow)()
+            For Each group In sensors.GroupBy(Function(sensor) sensor.Reading.Kind).OrderBy(Function(kindGroup) SensorRules.KindOrder(kindGroup.Key))
+                Dim kind = group.Key
+                Dim key = $"{GetScope(view)}{sensors(0).Reading.HardwareId}#{kind}"
+                Dim heading = GetRow(key, Function() New KindRow(key, Strings.T("Kind." & kind.ToString()), kind))
+                If isNested.HasValue Then heading.IsNested = isNested.Value
+                FillHeading(heading, group.ToList())
+                result.Add(heading)
+            Next
+            Return result
+        End Function
+
+        Private Shared Sub FillHeading(heading As HeadingRow, sensors As List(Of SensorModel))
             heading.Sensors = sensors
             heading.Count = sensors.Count
             Dim favorites = sensors.Where(Function(sensor) sensor.IsFavorite).Count()
             heading.Favorites = If(favorites = 0, FavoriteShare.None, If(favorites = sensors.Count, FavoriteShare.All, FavoriteShare.Some))
-            Dim scope = heading.Key.Substring(0, heading.Key.IndexOf(":"c) + 1)
-            Dim expanded As Boolean
-            If Not _clicked.TryGetValue(heading.Key, expanded) AndAlso Not _clickedAll.TryGetValue(scope, expanded) Then expanded = openByDefault
-            heading.IsExpanded = expanded
         End Sub
-
-        Private Function GetSensorRow(place As String, sensor As SensorModel, detail As String, isNested As Boolean) As TableRow
-            Return GetRow($"{place}|{sensor.Reading.Id}", Function() New SensorRow(sensor, SensorNames.Display(sensor.Reading.Name), detail, isNested))
-        End Function
 
         Private Function GetRow(Of T As TableRow)(key As String, create As Func(Of T)) As T
             Dim row As TableRow = Nothing
@@ -192,12 +268,15 @@ Namespace Services
             Return DirectCast(row, T)
         End Function
 
-        ' Every page remembers separately what is open.
         Private Shared Function GetScope(view As TreeQuery) As String
             Return If(view.IsSearching, "Search", view.Page) & ":"
         End Function
 
-        Private Shared Function Sorted(sensors As List(Of SensorModel), view As TreeQuery) As IEnumerable(Of SensorModel)
+        Private Shared Function GetPlace(view As TreeQuery) As String
+            Return $"{view.Page}|{view.ActiveFilter}|{view.SearchText.Trim()}"
+        End Function
+
+        Private Shared Function Sorted(sensors As IReadOnlyList(Of SensorModel), view As TreeQuery) As IEnumerable(Of SensorModel)
             If view.Sort = SortColumn.Name Then
                 Dim comparer = StringComparer.CurrentCultureIgnoreCase
                 Return If(view.SortDescending,

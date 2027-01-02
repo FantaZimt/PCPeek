@@ -22,6 +22,14 @@ Namespace Models
             End Set
         End Property
 
+        ''' <summary>A state such as "Ready" has no graph.</summary>
+        <JsonIgnore>
+        Public ReadOnly Property HasGraph As Boolean
+            Get
+                Return Source <> Services.MetricSnapshot.SyncSource
+            End Get
+        End Property
+
         <JsonIgnore>
         Public Property Title As String
             Get

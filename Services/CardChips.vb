@@ -99,12 +99,24 @@ Namespace Services
             If card.ResizableBar.HasValue Then
                 AddRow(rows, "Resizable BAR", If(card.ResizableBar.Value, Strings.T("Fact.BarOn", $"{card.BarBytes / 1024.0 ^ 3:0.#} GB"), Strings.T("Fact.BarOff")))
             End If
+            AddSync(rows, facts.Sync)
             AddRow(rows, Strings.T("Fact.Link"), DescribeLink(card))
             Dim most = DescribeMostLink(card)
             If most <> "" Then AddRow(rows, Strings.T("Fact.MostLink"), "PCIe " & most)
             AddRow(rows, Strings.T("Fact.Driver"), DescribeDriver(card))
             Return rows
         End Function
+
+        ' One line for each monitor of this card.
+        Private Sub AddSync(rows As List(Of DetailRow), sync As SyncStatus)
+            If sync Is Nothing Then Return
+            For index = 0 To sync.Monitors.Count - 1
+                Dim state = sync.Monitors(index)
+                If Not state.HasValue Then Continue For
+                Dim title = If(sync.Monitors.Count = 1, sync.Name, $"{sync.Name}, {Strings.T("Hud.Monitor", index + 1)}")
+                AddRow(rows, title, Strings.T("Sync." & state.Value.ToString()))
+            Next
+        End Sub
 
         Public Function RowsForMemory(facts As HardwareFacts) As List(Of DetailRow)
             Dim rows As New List(Of DetailRow)()

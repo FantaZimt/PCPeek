@@ -20,7 +20,7 @@ Partial Class MainWindow
         AlertPopupToggle.IsChecked = _settings.AlertPopup
         AlertSoundToggle.IsChecked = _settings.AlertSound
         CheckChoice(AlertHoldChoices, CStr(_settings.AlertHoldSeconds))
-        AddSourceButtons(AlertAddButtons, AddressOf AlertAdd_Click)
+        AddSourceButtons(AlertAddButtons, MetricSnapshot.StandardSources.Where(Function(source) source <> MetricSnapshot.SyncSource), AddressOf AlertAdd_Click)
         ShowAlertTexts()
     End Sub
 
