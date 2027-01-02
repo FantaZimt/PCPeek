@@ -125,6 +125,15 @@ Namespace Services
             _chosen(GetPlace(view)) = heading.Key
         End Sub
 
+        ''' <summary>The next larger group: from a type to its device, from a device to all devices.</summary>
+        Public Function GetParent(heading As HeadingRow) As HeadingRow
+            If TypeOf heading Is KindRow Then
+                Dim id = heading.Sensors(0).Reading.HardwareId
+                Return If(Groups.OfType(Of DeviceRow)().FirstOrDefault(Function(device) device.MarkKey = id), heading)
+            End If
+            Return If(DirectCast(Groups.OfType(Of AllRow)().FirstOrDefault(), HeadingRow), heading)
+        End Function
+
         ''' <summary>Forgets all rows, needed after a language change. The chosen groups stay.</summary>
         Public Sub ClearRows()
             _rows.Clear()

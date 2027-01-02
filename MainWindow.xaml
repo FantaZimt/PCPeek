@@ -411,6 +411,12 @@
      <RadioButton Style="{StaticResource NavButton}" Tag="AllSensors" Checked="Navigation_Checked">
       <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FD;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.AllSensors}"/></StackPanel>
      </RadioButton>
+     <ToggleButton x:Name="HardwareToggle" Style="{StaticResource NavGroup}" ToolTip="{DynamicResource Side.HardwareHint}" AutomationProperties.Name="{DynamicResource Side.Hardware}" Click="HardwareToggle_Click">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE977;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Side.Hardware}"/></StackPanel>
+     </ToggleButton>
+     <StackPanel x:Name="HardwarePages" Margin="14,0,0,0">
+      <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/>
+       <Style.Triggers><DataTrigger Binding="{Binding IsChecked, ElementName=HardwareToggle}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
      <RadioButton Style="{StaticResource NavButton}" Tag="Processor" Checked="Navigation_Checked">
       <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE950;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Processor}"/></StackPanel>
      </RadioButton>
@@ -429,6 +435,7 @@
      <RadioButton Style="{StaticResource NavButton}" Tag="Network" Checked="Navigation_Checked">
       <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE968;" Style="{StaticResource NavIcon}"/><TextBlock Text="{DynamicResource Page.Network}"/></StackPanel>
      </RadioButton>
+     </StackPanel>
     </StackPanel>
     </ScrollViewer>
    </DockPanel>

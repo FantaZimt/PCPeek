@@ -64,6 +64,8 @@ Namespace Services
         ''' <summary>Chosen with the color wheel, newest first.</summary>
         Public Property RecentColors As New List(Of String)()
         Public Property ShowInactive As Boolean
+        ''' <summary>True if the single parts are unfolded in the menu.</summary>
+        Public Property ShowsHardwareMenu As Boolean
         Public Property MinimizeToTray As Boolean
         Public Property CloseToTray As Boolean
         Public Property AutostartInTray As Boolean = True

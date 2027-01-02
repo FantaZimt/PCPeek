@@ -63,6 +63,30 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
 
+  <!-- Menu entry that opens the entries below it. Tag is True while one of them is the open page. -->
+  <Style x:Key="NavGroup" TargetType="ToggleButton">
+   <Setter Property="Foreground" Value="{DynamicResource SoftTextBrush}"/><Setter Property="Padding" Value="{DynamicResource NavPadding}"/><Setter Property="Margin" Value="0,2"/>
+   <Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+    <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource NavCorner}">
+     <Grid>
+      <Border x:Name="Marker" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+      <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+      <TextBlock x:Name="Arrow" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
+     </Grid>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource RaisedBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Trigger>
+     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="Text" Value="&#xE70D;"/></Trigger>
+     <!-- Closed, the entry stands for the open page below it. -->
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions><Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="False"/><Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"/></MultiDataTrigger.Conditions>
+      <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter TargetName="Marker" Property="Visibility" Value="{DynamicResource NavMarker}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+     </MultiDataTrigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+
   <!-- One choice in a row of choices, used for the refresh rate. -->
   <Style x:Key="ChoiceButton" TargetType="RadioButton">
    <Setter Property="HorizontalContentAlignment" Value="Center"/>

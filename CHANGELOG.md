@@ -2,6 +2,12 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## 1.22.1 (2027-01-02)
+
+### Verbessert
+- **Aufgeräumtes Menü:** Prozessor, Grafikkarte und die anderen Bauteile stecken jetzt unter „Hardware“ und lassen sich auf- und zuklappen. PCPeek merkt sich, was dir lieber ist.
+- **Auswahl zurücknehmen:** Ein zweiter Klick auf ein Gerät bei „Alle Sensoren“ wählt es wieder ab. Das klappt auch bei den Gruppen, zum Beispiel Temperatur.
+
 ## 1.22.0 (2027-01-02)
 
 ### Verbessert

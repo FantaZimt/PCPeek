@@ -68,6 +68,7 @@ Class MainWindow
         SetUpGames()
         StorageSensorsChoice.IsChecked = True
         AllKinds.IsChecked = True
+        HardwareToggle.IsChecked = _settings.ShowsHardwareMenu
         OpenStartPage()
 
         _isReady = True
@@ -201,11 +202,21 @@ Class MainWindow
     Private Sub Navigation_Checked(sender As Object, e As RoutedEventArgs)
         _detailPage = ""
         _query.Page = CStr(DirectCast(sender, RadioButton).Tag)
+        ' The open page must be visible in the menu, also when it was opened from the overview.
+        HardwareToggle.Tag = _query.Category.HasValue
+        If _query.Category.HasValue Then HardwareToggle.IsChecked = True
         If _isReady Then
             _settings.LastPage = _query.Page
             If _settings.StartPage = AppSettings.LastOpenPage Then SaveSoon()
         End If
         ShowPage()
+    End Sub
+
+    Private Sub HardwareToggle_Click(sender As Object, e As RoutedEventArgs)
+        ' Opening the group is not a click on one of its pages.
+        e.Handled = True
+        _settings.ShowsHardwareMenu = HardwareToggle.IsChecked.GetValueOrDefault()
+        SaveSoon()
     End Sub
 
     Private Sub ShowPage()

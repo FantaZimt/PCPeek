@@ -11,6 +11,8 @@ Namespace Services
             {"Page.Memory", ("Memory", "Arbeitsspeicher")},
             {"Page.Storage", ("Storage", "Laufwerke")},
             {"Page.Network", ("Network", "Netzwerk")},
+            {"Side.Hardware", ("Hardware", "Hardware")},
+            {"Side.HardwareHint", ("Show or hide the pages of the single parts", "Seiten der einzelnen Bauteile ein- oder ausklappen")},
             {"Page.Other", ("Other", "Sonstige")},
             {"Page.Logging", ("Recording", "Aufzeichnung")},
             {"Page.Settings", ("Settings", "Einstellungen")},

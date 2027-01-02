@@ -2,6 +2,12 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 1.22.1 (2027-01-02)
+
+### Improved
+- **A tidier menu:** Processor, graphics card and the other parts are now below “Hardware”, which you can open and close. PCPeek remembers what you prefer.
+- **Take back a choice:** A second click on a device under “All sensors” deselects it. This also works for the groups, for example temperature.
+
 ## 1.22.0 (2027-01-02)
 
 ### Improved

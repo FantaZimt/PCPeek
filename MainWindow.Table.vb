@@ -49,14 +49,15 @@ Partial Class MainWindow
     End Sub
 
     ''' <param name="startAtTop">True for a new page; False keeps the scroll position.</param>
-    Private Sub RebuildTable(startAtTop As Boolean)
+    ''' <param name="showsGroup">False leaves the list on the left where it is, because the user has just clicked there.</param>
+    Private Sub RebuildTable(startAtTop As Boolean, Optional showsGroup As Boolean = True)
         If Not _isReady OrElse SensorPanel.Visibility <> Visibility.Visible Then Return
         Dim lines = _tree.Build(_sensorsById.Values, _query)
         Dim typeWidth = If(_tree.ShowsType, New GridLength(1.2, GridUnitType.Star), New GridLength(0))
         If Not typeWidth.Equals(Resources("TypeColumn")) Then Resources("TypeColumn") = typeWidth
         ReplaceChangedLines(_groups, _tree.Groups)
         If startAtTop Then
-            If _tree.Selected IsNot Nothing Then GroupList.ScrollIntoView(_tree.Selected)
+            If showsGroup AndAlso _tree.Selected IsNot Nothing Then GroupList.ScrollIntoView(_tree.Selected)
             _rows = New ObservableCollection(Of TableRow)(lines)
             SensorList.ItemsSource = _rows
             If lines.Count > 0 Then SensorList.ScrollIntoView(lines(0))
@@ -118,8 +119,9 @@ Partial Class MainWindow
     Private Sub Group_Click(sender As Object, e As RoutedEventArgs)
         Dim heading = TryCast(DirectCast(sender, FrameworkElement).DataContext, HeadingRow)
         If heading Is Nothing Then Return
-        _tree.Choose(heading, _query)
-        RebuildTable(True)
+        ' A second click takes the choice back.
+        _tree.Choose(If(heading.IsSelected, _tree.GetParent(heading), heading), _query)
+        RebuildTable(True, False)
     End Sub
 
     Private Sub Favorite_Click(sender As Object, e As RoutedEventArgs)
