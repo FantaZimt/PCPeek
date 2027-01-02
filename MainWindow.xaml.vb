@@ -11,6 +11,7 @@ Imports PCPeek.Views
 ' MainWindow.Benchmarks.vb, MainWindow.Tray.vb,
 ' MainWindow.Overview.vb (big tiles and preview),
 ' MainWindow.Detail.vb (page behind each tile),
+' MainWindow.Notices.vb (what is wrong, at the top of these pages),
 ' MainWindow.Colors.vb (own theme, card colors, colored numbers),
 ' MainWindow.Marks.vb (rows and columns in own colors),
 ' MainWindow.Games.vb (game reports),

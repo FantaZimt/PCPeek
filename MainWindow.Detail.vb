@@ -118,6 +118,7 @@ Partial Class MainWindow
         PageSubtitle.SetResourceReference(TextBlock.ForegroundProperty, _detailPage & "NameBrush")
         DetailSections.ShowsThreads = _settings.ShowsThreads
         DetailSections.Show(content, _detailPage, AddressOf GetSeries)
+        ShowNotices()
     End Sub
 
     Private Sub DetailSections_ThreadsSwitched() Handles DetailSections.ThreadsSwitched

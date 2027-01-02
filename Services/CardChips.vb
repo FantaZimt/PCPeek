@@ -72,11 +72,12 @@ Namespace Services
             Dim known = facts.Drives.Where(Function(drive) drive.Health <> DriveHealth.Unknown).ToList()
             If known.Count = 0 Then Return chips
             Dim worst = known.Max(Function(drive) drive.Health)
-            Dim hint = String.Join(vbLf, known.Select(Function(drive) $"{drive.Name}: {Strings.T("Smart." & drive.Health.ToString())}"))
+            Dim hint = String.Join(vbLf, known.Select(Function(drive) String.Join(vbLf, drive.Problems.Select(Function(problem) "    " & problem.Text).Prepend($"{drive.Name}: {Strings.T("Smart." & drive.Health.ToString())}"))))
             If worst = DriveHealth.Good Then
                 Add(chips, Strings.T("Chip.Healthy"), hint, ChipTone.Good)
             Else
-                Add(chips, Strings.T("Chip.CheckDrives", known.Where(Function(drive) drive.Health <> DriveHealth.Good).Count()), hint, ChipTone.Attention)
+                Dim affected = known.Where(Function(drive) drive.HasProblem).ToList()
+                Add(chips, If(affected.Count = 1, Strings.T("Chip.CheckDrive", affected(0).Name), Strings.T("Chip.CheckDrives", affected.Count)), hint, ChipTone.Attention)
             End If
             Return chips
         End Function

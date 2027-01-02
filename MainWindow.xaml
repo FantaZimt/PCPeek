@@ -195,6 +195,7 @@
   <DataTemplate DataType="{x:Type models:DriveAttribute}">
    <Grid MinHeight="30" Background="Transparent">
     <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="3.2*"/><ColumnDefinition Width="1.7*"/><ColumnDefinition Width="100"/><ColumnDefinition Width="100"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+    <Border x:Name="ProblemFill" Visibility="Collapsed" Grid.ColumnSpan="6" Background="{DynamicResource ErrorBrush}" Opacity="0.15" CornerRadius="6" Margin="-8,0,0,0"/>
     <Border Grid.ColumnSpan="6" Background="{Binding Mark.Fill}" CornerRadius="6" Margin="-8,0,0,0"/>
     <Border Background="{Binding Mark.Line}" Width="3" CornerRadius="1.5" Margin="-8,5,0,5" HorizontalAlignment="Left"/>
     <Border Grid.Column="1" Background="{DynamicResource ColumnFill.SmartName}" Margin="-8,0,8,0"/>
@@ -219,6 +220,7 @@
     </DataTrigger>
     <DataTrigger Binding="{Binding Hint}" Value=""><Setter TargetName="HintText" Property="Visibility" Value="Collapsed"/></DataTrigger>
     <DataTrigger Binding="{Binding HasProblem}" Value="True">
+     <Setter TargetName="ProblemFill" Property="Visibility" Value="Visible"/>
      <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource ErrorBrush}"/><Setter TargetName="RawText" Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
     </DataTrigger>
    </DataTemplate.Triggers>
@@ -587,6 +589,7 @@
          <TextBlock x:Name="SmartName" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
          <TextBlock x:Name="SmartDetails" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0"/>
          <TextBlock x:Name="SmartVerdict" Foreground="{DynamicResource SoftTextBrush}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
+         <StackPanel x:Name="SmartProblems"/>
         </StackPanel>
        </DockPanel>
        <UniformGrid Rows="1" Margin="0,18,-10,18">
@@ -624,7 +627,10 @@
    </ScrollViewer>
 
    <ScrollViewer x:Name="DetailPanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-    <views:DetailView x:Name="DetailSections" Margin="0,0,10,0"/>
+    <StackPanel>
+     <StackPanel x:Name="NoticeList"/>
+     <views:DetailView x:Name="DetailSections" Margin="0,0,10,0"/>
+    </StackPanel>
    </ScrollViewer>
 
    <!-- Always room for the scroll bar: the picture gets higher when it gets wider, with Auto the bar could appear and disappear endlessly. -->

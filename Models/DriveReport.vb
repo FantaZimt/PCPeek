@@ -24,6 +24,13 @@ Namespace Models
         ''' <summary>NVMe drives have no current, worst and threshold values.</summary>
         Public Property IsNvme As Boolean
         Public Property Attributes As New List(Of DriveAttribute)()
+        ''' <summary>Why the drive needs attention, with an explanation that may be empty.</summary>
+        Public Property Problems As New List(Of (Text As String, Hint As String))()
+        Public ReadOnly Property HasProblem As Boolean
+            Get
+                Return Health = DriveHealth.Caution OrElse Health = DriveHealth.Bad
+            End Get
+        End Property
     End Class
 
     Public NotInheritable Class DriveAttribute

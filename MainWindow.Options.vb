@@ -195,6 +195,8 @@ Partial Class MainWindow
         _settings.Save()
 
         Appearance.ApplyLanguage(language)
+        ' The names of the SMART values are translated while reading.
+        _drivesCheckedAt = Date.MinValue
         ShowUpdateState()
         _logMessage = ""
         BackupText.Visibility = Visibility.Collapsed

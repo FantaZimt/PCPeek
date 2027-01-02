@@ -9,6 +9,8 @@ Namespace Services
         Private Const KelvinOffset As Integer = 273
         ' NVMe counts data in units of 1000 blocks of 512 bytes.
         Private Const NvmeDataUnit As Double = 512000
+        ' From here on the library asks for caution.
+        Private Const LowLife As Integer = 10
 
         Public Function Read(id As String, drive As Storage) As DriveReport
             Dim smart = drive.Smart
@@ -22,6 +24,8 @@ Namespace Services
 
             Dim entries = smart.SmartAttributes.Where(Function(entry) entry?.Info IsNot Nothing AndAlso entry.Attribute.RawValue IsNot Nothing).ToList()
             Dim minimumSpare = entries.FirstOrDefault(Function(entry) entry.Info.Type = SmartAttributeType.AvailableSpareThreshold)
+            Dim spare = If(minimumSpare Is Nothing, 0UL, minimumSpare.Attribute.RawValueULong)
+            Dim suspects As New List(Of DriveAttribute)()
             For Each entry In entries
                 Dim raw = entry.Attribute.RawValueULong
                 Dim isUnusedSensor = entry.Info.Type >= SmartAttributeType.TemperatureSensor1 AndAlso
@@ -29,7 +33,7 @@ Namespace Services
                 If isUnusedSensor Then Continue For
 
                 Dim type = entry.Info.Type.ToString()
-                report.Attributes.Add(New DriveAttribute() With {
+                Dim attribute As New DriveAttribute() With {
                     .Code = entry.Info.ID.ToString("X2"),
                     .Name = SmartNames.Display(type, entry.Info.Name),
                     .Hint = SmartNames.Hint(type),
@@ -37,10 +41,13 @@ Namespace Services
                     .Current = If(drive.IsNVMe, "", entry.Attribute.CurrentValue.ToString()),
                     .Worst = If(drive.IsNVMe, "", entry.Attribute.WorstValue.ToString()),
                     .Threshold = If(drive.IsNVMe, "", entry.Attribute.Threshold.ToString()),
-                    .State = Judge(entry, raw, drive, If(minimumSpare Is Nothing, 0UL, minimumSpare.Attribute.RawValueULong))
-                })
+                    .State = Judge(entry, raw, drive, spare)
+                }
+                report.Attributes.Add(attribute)
+                If IsSuspect(entry, raw, drive, spare) Then suspects.Add(attribute)
             Next
             report.Health = JudgeDrive(smart.DiskStatus, report.Attributes)
+            Explain(report, suspects)
             Return report
         End Function
 
@@ -80,6 +87,34 @@ Namespace Services
             End If
             Return DriveHealth.Unknown
         End Function
+
+        ''' <summary>Values that do not decide anything alone, but explain why the library is not satisfied with the drive.</summary>
+        Private Function IsSuspect(entry As SmartAttribute, raw As ULong, drive As Storage, minimumSpare As ULong) As Boolean
+            Select Case entry.Info.Type
+                Case SmartAttributeType.PercentageUsed
+                    Return drive.IsNVMe AndAlso raw >= 100 - LowLife
+                Case SmartAttributeType.AvailableSpare
+                    Return drive.IsNVMe AndAlso raw <= minimumSpare
+            End Select
+            Return Not drive.IsNVMe AndAlso entry.Attribute.Threshold > 0 AndAlso entry.Attribute.CurrentValue < entry.Attribute.Threshold
+        End Function
+
+        ''' <summary>Names the values behind the verdict and marks them, so nobody has to search for them.</summary>
+        Public Sub Explain(report As DriveReport, suspects As IEnumerable(Of DriveAttribute))
+            If Not report.HasProblem Then Return
+            For Each attribute In suspects.Where(Function(entry) Not entry.HasProblem)
+                attribute.State = report.Health
+            Next
+            For Each attribute In report.Attributes.Where(Function(entry) entry.HasProblem)
+                report.Problems.Add(($"{attribute.Name}: {attribute.RawText}", attribute.Hint))
+            Next
+            If report.Problems.Count > 0 Then Return
+            If report.LifePercent.HasValue AndAlso report.LifePercent.Value <= LowLife Then
+                report.Problems.Add(($"{Strings.T("Smart.Life")}: {report.LifePercent} %", ""))
+            Else
+                report.Problems.Add((Strings.T("Drive.NoReason"), ""))
+            End If
+        End Sub
 
         Private Function FormatRaw(type As SmartAttributeType, raw As ULong, isNvme As Boolean) As String
             Select Case type
