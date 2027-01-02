@@ -1001,6 +1001,9 @@
      <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Data" Checked="SettingsTab_Checked">
       <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Data}"/></StackPanel>
      </RadioButton>
+     <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Changelog" Checked="SettingsTab_Checked">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE81C;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Changelog}"/></StackPanel>
+     </RadioButton>
      <RadioButton Style="{StaticResource NavButton}" GroupName="SettingsTab" Tag="Info" Checked="SettingsTab_Checked">
       <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" Style="{StaticResource TabIcon}"/><TextBlock Text="{DynamicResource SetTab.Info}"/></StackPanel>
      </RadioButton>
@@ -1267,6 +1270,18 @@
          <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Set.ResetTitle}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.ResetHint}"/></StackPanel>
         </DockPanel>
        </Border>
+      </StackPanel>
+
+      <StackPanel Tag="Changelog">
+       <Border Style="{StaticResource SettingCard}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource SettingHeading}" Text="{DynamicResource Changelog.Title}"/>
+         <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Changelog.Hint}"/>
+         <!-- Filled in MainWindow.Changelog.vb. -->
+         <WrapPanel x:Name="ChangelogTabs" Margin="0,14,-8,-8"/>
+        </StackPanel>
+       </Border>
+       <StackPanel x:Name="ChangelogVersions"/>
       </StackPanel>
 
       <StackPanel Tag="Info">

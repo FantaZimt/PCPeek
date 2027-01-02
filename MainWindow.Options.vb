@@ -66,6 +66,7 @@ Partial Class MainWindow
         Next
         SettingsScroll.ScrollToTop()
         If _isReady AndAlso tab = "Drivers" Then ShowDriverState()
+        If _isReady AndAlso tab = "Changelog" Then OpenChangelog()
         If _isReady AndAlso tab = "Info" Then OpenInfo()
     End Sub
 

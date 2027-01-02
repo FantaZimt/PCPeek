@@ -6,7 +6,7 @@
     <RootNamespace>PCPeek</RootNamespace>
     <AssemblyName>PCPeek</AssemblyName>
     <!-- Shown in the settings under Info. -->
-    <Version>1.19.1</Version>
+    <Version>1.20.0</Version>
     <OptionStrict>On</OptionStrict>
     <OptionExplicit>On</OptionExplicit>
     <OptionInfer>On</OptionInfer>
@@ -24,6 +24,9 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\*.jpg" />
+    <!-- Shown in the settings under Changelog. -->
+    <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md" />
+    <EmbeddedResource Include="CHANGELOG.en.md" LogicalName="CHANGELOG.en.md" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- The finished program contains libraries by others; their licenses have to come along. -->

@@ -14,6 +14,7 @@
 ![Deutsch und Englisch](https://img.shields.io/badge/Sprache-Deutsch%20%7C%20English-E8B968)
 
 [**Herunterladen**](https://github.com/FantaZimt/PCPeek/releases/latest) ·
+[Changelog](CHANGELOG.md) ·
 [Funktionen](#funktionen) ·
 [Installation](#installation) ·
 [Selbst bauen](#selbst-bauen)

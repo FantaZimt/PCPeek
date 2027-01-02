@@ -256,6 +256,7 @@ Class MainWindow
         If isSettings Then
             ShowDriverState()
             OpenInfo()
+            OpenChangelog()
         End If
         ShowDriverNotice()
         ShowUpdateNotice()

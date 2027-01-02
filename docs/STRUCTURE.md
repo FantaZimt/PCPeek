@@ -22,6 +22,7 @@
 - `Benchmarks/StressMonitor.vb`: stress tests for CPU and GPU, with a fixed time or until they are stopped
 - `Benchmarks/GpuBenchmark.vb`, `CityScene.vb`, `CityShaders.vb`, `OpenGl.vb`: GPU test, flight through a city with FPS, always in 2560 × 1440
 - `Assets/`: pictures for the benchmark page, made by the tests themselves
+- `MainWindow.Changelog.vb`, `Services/Changelog.vb`, `CHANGELOG.md`, `CHANGELOG.en.md`: what has changed in every version, shown in the settings. Every new version needs an entry in both files.
 - `MainWindow.Games.vb`, `Services/GameFinder.vb`, `Services/GameSession.vb`, `Services/FrameRecord.vb`, `Services/GameLimits.vb`: recognizes games and collects values while they run
 - `Services/GameReports.vb`, `Services/GameVerdict.vb`, `Models/GameReport.vb`, `Views/ReportView.vb`, `Views/ReportGraph.vb`, `Views/CheckEntry.vb`: finished reports of games and benchmarks, stored in `%LocalAppData%\PCPeek\games`
 - `MainWindow.Frames.vb`, `Services/FrameMeter.vb`, `Services/FrameStatistics.vb`: FPS and latency through PresentMon
