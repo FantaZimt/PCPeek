@@ -29,6 +29,9 @@ Class MainWindow
     Private Const LowWindow As Double = 835
 
     Private ReadOnly _hardwareService As New HardwareService()
+    ' Finding the hardware takes a while, so it already runs while the window is being built.
+    Private ReadOnly _findingHardware As Task(Of HardwareFacts) = Task.Run(AddressOf FindHardware)
+    Private ReadOnly _firstReading As Task(Of List(Of SensorReading)) = ReadFirstAsync()
     Private ReadOnly _settings As AppSettings = AppSettings.Load()
     Private ReadOnly _closing As New CancellationTokenSource()
 
@@ -92,10 +95,19 @@ Class MainWindow
 
     ' ----- Reading sensors -----
 
+    Private Function FindHardware() As HardwareFacts
+        _hardwareService.Start()
+        Return _hardwareService.GetFacts()
+    End Function
+
+    Private Async Function ReadFirstAsync() As Task(Of List(Of SensorReading))
+        Await _findingHardware.ConfigureAwait(False)
+        Return _hardwareService.Read()
+    End Function
+
     Private Async Function MonitorAsync() As Task
         Try
-            Await Task.Run(Sub() _hardwareService.Start())
-            _facts = Await Task.Run(Function() _hardwareService.GetFacts())
+            _facts = Await _findingHardware
         Catch ex As Exception
             If _closing.IsCancellationRequested Then Return
             _errorText = ex.Message
@@ -103,9 +115,12 @@ Class MainWindow
             Return
         End Try
 
+        Dim early = _firstReading
         Do Until _closing.IsCancellationRequested
             Try
-                Dim readings = Await Task.Run(Function() _hardwareService.Read())
+                Dim reading = If(early, Task.Run(Function() _hardwareService.Read()))
+                early = Nothing
+                Dim readings = Await reading
                 If _closing.IsCancellationRequested Then Return
                 If Date.UtcNow - _drivesCheckedAt >= DriveCheckInterval Then
                     _facts.Drives = Await Task.Run(Function() _hardwareService.ReadDrives())

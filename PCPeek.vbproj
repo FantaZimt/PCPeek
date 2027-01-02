@@ -6,12 +6,14 @@
     <RootNamespace>PCPeek</RootNamespace>
     <AssemblyName>PCPeek</AssemblyName>
     <!-- Shown in the settings under Info. -->
-    <Version>1.18.0</Version>
+    <Version>1.18.1</Version>
     <OptionStrict>On</OptionStrict>
     <OptionExplicit>On</OptionExplicit>
     <OptionInfer>On</OptionInfer>
     <!-- Also in Debug builds, otherwise the CPU benchmark would measure unoptimized code. -->
     <Optimize>true</Optimize>
+    <!-- The finished program comes partly translated for the processor, so it starts faster. Only works for one fixed kind of Windows. -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
