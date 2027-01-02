@@ -32,6 +32,13 @@ Namespace Services
         Public ReadOnly Property Accent As String
         Public ReadOnly Property Group As String
 
+        ''' <summary>Has a picture behind the window and buttons of its own.</summary>
+        Public ReadOnly Property IsSpecial As Boolean
+            Get
+                Return Group = SpecialGroup
+            End Get
+        End Property
+
         ''' <summary>Dark text on a light background.</summary>
         Public ReadOnly Property IsLight As Boolean
             Get

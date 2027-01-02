@@ -126,9 +126,11 @@ Namespace Views
                 list.Children.Add(line)
             Next
             Dim frame As New Border() With {
-                .Child = list, .CornerRadius = New CornerRadius(11), .Padding = If(IsCompact, New Thickness(12, 6, 12, 6), New Thickness(16, 9, 16, 9)),
+                .Child = list, .BorderThickness = New Thickness(1), .Padding = If(IsCompact, New Thickness(12, 6, 12, 6), New Thickness(16, 9, 16, 9)),
                 .Margin = New Thickness(0, 0, 0, If(IsCompact, 9, 16))}
-            frame.SetResourceReference(Border.BackgroundProperty, "CardBrush")
+            frame.SetResourceReference(Border.CornerRadiusProperty, "SmallTileCorner")
+            frame.SetResourceReference(Border.BorderBrushProperty, "PanelLineBrush")
+            frame.SetResourceReference(Border.BackgroundProperty, "PanelBrush")
             Return frame
         End Function
     End Class

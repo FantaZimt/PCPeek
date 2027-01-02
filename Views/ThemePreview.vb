@@ -34,6 +34,8 @@ Namespace Views
                 context.DrawRoundedRectangle(color, Nothing, New Rect(6, 10 + index * 9, side - 12, 3), 1.5, 1.5)
             Next
 
+            DrawExtras(context, area)
+
             ' Four tiles, each with a value and a bar in its own color.
             Dim tile As New Size((area.Width - side - 18) / 2, (area.Height - 18) / 2)
             Dim colors = {Appearance.CreateBrush(_theme.Accent), Brush("GraphicsBrush"), Brush("MemoryBrush"), Brush("StorageBrush")}
@@ -51,6 +53,38 @@ Namespace Views
             Dim stops As New GradientStopCollection({("#FF5C8A", 0.0), ("#FFC145", 0.35), ("#3CCFCF", 0.7), ("#A98BFF", 1.0)}.
                 Select(Function(part) New GradientStop(Appearance.Parse(part.Item1), part.Item2)))
             context.DrawEllipse(New LinearGradientBrush(stops, 45), New Pen(Brush("WindowBrush"), 2), New Point(area.Width - 13, area.Height - 13), 8, 8)
+        End Sub
+
+        ''' <summary>A hint of what the special themes show behind the window.</summary>
+        Private Sub DrawExtras(context As DrawingContext, area As Rect)
+            Dim accent = Appearance.Parse(_theme.Accent)
+            Select Case _theme.Name
+                Case "Lava"
+                    context.DrawRectangle(New LinearGradientBrush(Color.FromArgb(0, accent.R, accent.G, accent.B), Color.FromArgb(190, accent.R, accent.G, accent.B), 90), Nothing, New Rect(0, area.Height * 0.45, area.Width, area.Height * 0.55))
+                Case "Candy"
+                    Dim sweets = {Appearance.CreateBrush("#FFB0D4"), Appearance.CreateBrush("#A8DAFA"), Appearance.CreateBrush("#D6BEFA")}
+                    For index = 0 To 8
+                        context.DrawEllipse(sweets(index Mod 3), Nothing, New Point(area.Width * index / 8, area.Height), 10, 9 + (index Mod 2) * 3)
+                    Next
+                Case "Neon"
+                    Dim line As New Pen(Appearance.CreateBrush(_theme.Accent), 0.7)
+                    For index = -6 To 6
+                        context.DrawLine(line, New Point(area.Width * 0.6 + index * 5, area.Height * 0.6), New Point(area.Width * 0.6 + index * 22, area.Height))
+                    Next
+                    context.DrawLine(line, New Point(0, area.Height * 0.6), New Point(area.Width, area.Height * 0.6))
+                Case "Terminal"
+                    For column = 0 To CInt(area.Width / 9)
+                        For row = 0 To (column * 7) Mod 5 + 1
+                            context.DrawRectangle(Appearance.CreateBrush("#1F7A3A"), Nothing, New Rect(column * 9 + 3, (column * 23) Mod 30 + row * 6, 2, 3))
+                        Next
+                    Next
+                Case "Blueprint"
+                    Dim line As New Pen(Appearance.CreateBrush("#2A5C95"), 0.7)
+                    For position = 0 To CInt(area.Width) Step 8
+                        context.DrawLine(line, New Point(position, 0), New Point(position, area.Height))
+                        If position < area.Height Then context.DrawLine(line, New Point(0, position), New Point(area.Width, position))
+                    Next
+            End Select
         End Sub
 
         Private Function Brush(key As String) As Brush

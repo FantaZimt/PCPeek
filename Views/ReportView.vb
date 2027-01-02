@@ -171,8 +171,10 @@ Namespace Views
         End Function
 
         Private Shared Function CreateCard(content As UIElement) As Border
-            Dim card As New Border() With {.Child = content, .CornerRadius = New CornerRadius(13), .Padding = New Thickness(18, 14, 18, 14), .Margin = New Thickness(0, 0, 0, 12)}
-            card.SetResourceReference(Border.BackgroundProperty, "CardBrush")
+            Dim card As New Border() With {.Child = content, .BorderThickness = New Thickness(1), .Padding = New Thickness(18, 14, 18, 14), .Margin = New Thickness(0, 0, 0, 12)}
+            card.SetResourceReference(Border.CornerRadiusProperty, "CardCorner")
+            card.SetResourceReference(Border.BorderBrushProperty, "PanelLineBrush")
+            card.SetResourceReference(Border.BackgroundProperty, "PanelBrush")
             Return card
         End Function
     End Class

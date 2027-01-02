@@ -38,6 +38,7 @@
 - `Services/Strings.vb`: all texts in English and German
 - `Services/SensorNames.vb`: German names for sensors
 - `Services/Theme.vb`: colors of all themes and their groups
+- `Views/ThemeScene.vb`, `Views/ThemeScene.Pictures.vb`, `Views/ThemeLook.vb`: moving pictures, buttons and shapes of the special themes
 - `MainWindow.Colors.vb`, `Services/ColorSettings.vb`, `Services/VendorColors.vb`, `Views/HeatColors.vb`: tile colors, tinted names and labels, and numbers that change their color
 - `MainWindow.Marks.vb`, `Views/ColorMark.vb`: rows and columns of the tables in own colors, chosen with a right-click
 - `Views/ColorPicker.vb`: color wheel for every box with a hex code

@@ -441,6 +441,7 @@ Partial Class MainWindow
 
     Private Sub ShowBenchmarkState()
         Dim isIdle = Not IsBenchmarkRunning
+        Scene.IsHeld = Not isIdle
         Dim isGpu = _benchmarkView = BenchmarkKind.Gpu
         Dim isDrive = _benchmarkView = BenchmarkKind.Drive
         Dim canStart = If(isGpu, _gpus IsNot Nothing AndAlso _gpus.Count > 0, Not isDrive OrElse GetBenchmarkDrive() IsNot Nothing)

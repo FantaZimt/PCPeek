@@ -29,11 +29,13 @@ Partial Class MainWindow
         HudHeatTemperatureToggle.IsChecked = _settings.Hud.HeatTemperatures
         HudHeatLoadToggle.IsChecked = _settings.Hud.HeatLoads
         ShowColorSettings()
+        ShowScene()
     End Sub
 
     ''' <summary>Puts the current colors into the controls of the settings page.</summary>
     Private Sub ShowColorSettings()
         CustomThemeCode.Text = _settings.CustomThemeColor
+        CheckChoice(EffectChoices, _settings.Effects)
         CheckChoice(CardColorChoices, _settings.CardColors.Mode)
         CardMakerToggle.IsChecked = _settings.CardColors.UsesCardMaker
         ShowCardColorMode()
@@ -49,12 +51,28 @@ Partial Class MainWindow
     ''' <summary>Puts theme, accent and card colors on screen, including numbers that are colored right now.</summary>
     Private Sub ApplyColors()
         PutColorsOnScreen()
+        ShowScene()
         _customPreview.Show(_settings.GetTheme(Theme.Custom))
         RefreshHeat()
     End Sub
 
     Private Sub PutColorsOnScreen()
         Appearance.ApplyColors(_settings.GetTheme(), _settings.AccentColor, GetCardColors(), _settings.CardColors.Mode = CardColorSettings.FromVendor)
+        ThemeLook.Apply(_settings.GetTheme(), _settings.Effects <> ThemeEffects.Off)
+    End Sub
+
+    ''' <summary>Picture behind the window, only for the special themes.</summary>
+    Private Sub ShowScene()
+        Scene.Ornament = SceneOrnament
+        Scene.Show(_settings.ThemeName, DirectCast(FindResource("AccentBrush"), SolidColorBrush).Color, If(_settings.GetTheme().IsSpecial, _settings.Effects, ThemeEffects.Off))
+    End Sub
+
+    Private Sub Effects_Checked(sender As Object, e As RoutedEventArgs)
+        Dim effects = CStr(DirectCast(sender, RadioButton).Tag)
+        If Not _isReady OrElse effects = _settings.Effects Then Return
+        _settings.Effects = effects
+        ApplyColors()
+        SaveSoon()
     End Sub
 
     ' ----- Own theme -----

@@ -79,8 +79,9 @@ Partial Class MainWindow
         line.Children.Add(texts)
 
         Dim frame As New Border() With {
-            .Child = line, .Tag = state, .CornerRadius = New CornerRadius(13), .BorderThickness = New Thickness(If(isTip, 1, 2)), .Padding = New Thickness(17, 13, 17, 14), .Margin = New Thickness(0, 0, 10, 14)}
-        frame.SetResourceReference(Border.BackgroundProperty, "CardBrush")
+            .Child = line, .Tag = state, .BorderThickness = New Thickness(If(isTip, 1, 2)), .Padding = New Thickness(17, 13, 17, 14), .Margin = New Thickness(0, 0, 10, 14)}
+        frame.SetResourceReference(Border.CornerRadiusProperty, "CardCorner")
+        frame.SetResourceReference(Border.BackgroundProperty, "PanelBrush")
         frame.SetResourceReference(Border.BorderBrushProperty, If(isTip, "LineBrush", color))
         Return frame
     End Function

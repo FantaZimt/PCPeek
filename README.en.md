@@ -34,7 +34,7 @@
 | 🔔 **Warnings** | Tells you when a value goes above or below your limit. |
 | 💾 **Storage** | Reads the SMART values and rates the health of your drives. |
 | 📝 **Recording** | Saves readings as a CSV file, for Excel for example. Switch it on under **Settings → General**. |
-| 🎨 **Themes** | 23 ready-made themes, one of your own, and colors that match the manufacturer. |
+| 🎨 **Themes** | 23 ready-made themes, one of your own, and colors that match the manufacturer. The special ones, such as Lava or Candy, have moving backgrounds. |
 
 ### Game reports
 
@@ -83,7 +83,7 @@ separately. This works for Intel and AMD, and a switch turns it off.
 
 ### Themes
 
-<img src="docs/bilder/en/designs.png" alt="Six themes: Standard, Ocean, Violet, Sky, Sand and Terminal">
+<img src="docs/bilder/en/designs.png" alt="Six themes: Standard, Sky, Lava, Candy, Neon and Blueprint">
 
 > [!IMPORTANT]
 > **Privacy:** The hardware in all pictures is made up, and so are the readings, games and game reports.

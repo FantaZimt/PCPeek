@@ -56,6 +56,8 @@ Namespace Services
         Public Property AccentColor As String = DefaultAccent
         ''' <summary>The one color the own theme is made from.</summary>
         Public Property CustomThemeColor As String = DefaultCustomTheme
+        ''' <summary>Pictures and movement of the special themes, see ThemeEffects.</summary>
+        Public Property Effects As String = ThemeEffects.Motion
         Public Property CardColors As New CardColorSettings()
         Public Property TableColors As New TableColorSettings()
         Public Property Heat As New HeatSettings()
@@ -133,6 +135,7 @@ Namespace Services
             DarkTheme = fresh.DarkTheme
             CustomThemeColor = fresh.CustomThemeColor
             AccentColor = fresh.AccentColor
+            Effects = fresh.Effects
             CardColors = fresh.CardColors
             Heat = fresh.Heat
             IntervalMilliseconds = fresh.IntervalMilliseconds
@@ -195,6 +198,7 @@ Namespace Services
             If LightTheme <> Theme.Custom Then LightTheme = Theme.Find(LightTheme).Name
             If DarkTheme <> Theme.Custom Then DarkTheme = Theme.Find(DarkTheme).Name
             CustomThemeColor = If(NormalizeColor(CustomThemeColor), DefaultCustomTheme)
+            If Not ThemeEffects.All.Contains(Effects) Then Effects = ThemeEffects.Motion
             If CardColors Is Nothing Then CardColors = New CardColorSettings()
             CardColors.Repair()
             If TableColors Is Nothing Then TableColors = New TableColorSettings()

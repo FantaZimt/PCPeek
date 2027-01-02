@@ -34,7 +34,7 @@
 | 🔔 **Warnungen** | Meldet sich, wenn ein Wert über oder unter deiner Grenze liegt. |
 | 💾 **Laufwerke** | Liest die SMART-Werte aus und schätzt den Zustand ein. |
 | 📝 **Aufzeichnung** | Speichert Messwerte als CSV-Datei, zum Beispiel für Excel. Einschalten unter **Einstellungen → Allgemein**. |
-| 🎨 **Designs** | 23 fertige Designs, ein eigenes und Farben passend zum Hersteller. |
+| 🎨 **Designs** | 23 fertige Designs, ein eigenes und Farben passend zum Hersteller. Die besonderen wie Lava oder Zuckerwatte haben bewegte Hintergründe. |
 
 ### Spielberichte
 
@@ -83,7 +83,7 @@ beide Threads einzeln. Das gilt für Intel und AMD und lässt sich mit einem Sch
 
 ### Designs
 
-<img src="docs/bilder/designs.png" alt="Sechs Designs: Standard, Ozean, Violett, Himmel, Sand und Terminal">
+<img src="docs/bilder/designs.png" alt="Sechs Designs: Standard, Himmel, Lava, Zuckerwatte, Neon und Bauplan">
 
 > [!IMPORTANT]
 > **Datenschutz:** Die Hardware auf allen Bildern ist ausgedacht, genauso die Messwerte, Spiele und Spielberichte.

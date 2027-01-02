@@ -14,14 +14,14 @@
  <Window.Resources>
   <!-- Narrow tile at the bottom of the overview. -->
   <Style x:Key="SmallTile" TargetType="Border">
-   <Setter Property="Background" Value="{DynamicResource CardBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource CardBrush}"/>
-   <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18,0"/><Setter Property="Height" Value="46"/>
+   <Setter Property="Background" Value="{DynamicResource PanelBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource PanelLineBrush}"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="{DynamicResource CardCorner}"/><Setter Property="Padding" Value="18,0"/><Setter Property="Height" Value="46"/>
    <!-- Tag holds the color of the tile. -->
    <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/></Trigger></Style.Triggers>
   </Style>
   <!-- Settings page. -->
   <Style x:Key="SettingCard" TargetType="Border">
-   <Setter Property="Background" Value="{DynamicResource CardBrush}"/><Setter Property="CornerRadius" Value="13"/>
+   <Setter Property="Background" Value="{DynamicResource PanelBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource PanelLineBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="{DynamicResource CardCorner}"/>
    <Setter Property="Padding" Value="20,17"/><Setter Property="Margin" Value="0,0,0,14"/>
   </Style>
   <Style x:Key="SettingHeading" TargetType="TextBlock"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
@@ -271,7 +271,7 @@
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="RadioButton">
-      <Border x:Name="Bd" Background="{DynamicResource CardBrush}" BorderBrush="Transparent" BorderThickness="2" CornerRadius="13" Padding="18,12">
+      <Border x:Name="Bd" Background="{DynamicResource PanelBrush}" BorderBrush="Transparent" BorderThickness="2" CornerRadius="{DynamicResource CardCorner}" Padding="18,12">
        <ContentPresenter/>
       </Border>
       <ControlTemplate.Triggers>
@@ -287,7 +287,10 @@
 
  <Grid x:Name="RootGrid" Background="{DynamicResource WindowBrush}">
   <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}">
+  <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}"/>
+  <!-- Picture of the special themes, behind everything else. -->
+  <views:ThemeScene x:Name="Scene" Grid.ColumnSpan="2"/>
+  <Border Grid.Column="0" Background="{DynamicResource SidebarVeilBrush}">
    <DockPanel Margin="18,22">
     <StackPanel DockPanel.Dock="Bottom">
      <RadioButton Style="{StaticResource NavButton}" Tag="Benchmark" Checked="Navigation_Checked">
@@ -341,7 +344,8 @@
     <StackPanel ButtonBase.Click="DevicePages_Click">
      <StackPanel Orientation="Horizontal">
       <Control Template="{StaticResource Logo}" Focusable="False" Width="30" Height="30" Margin="0,2,10,0"/>
-      <TextBlock Text="PCPeek" FontSize="24" FontWeight="Bold"/>
+      <TextBlock Text="PCPeek" FontSize="24" FontWeight="Bold" FontFamily="{DynamicResource TitleFont}" VerticalAlignment="Center"/>
+      <Canvas x:Name="SceneOrnament" Visibility="Collapsed" Width="30" Height="32" Margin="9,0,0,0" IsHitTestVisible="False"/>
      </StackPanel>
      <TextBlock Text="{DynamicResource Side.Tagline}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="4,3,0,28"/>
      <TextBlock Text="{DynamicResource Side.Workspace}" Foreground="{DynamicResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="10,0,0,8"/>
@@ -385,7 +389,7 @@
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid Grid.Row="0" Margin="0,0,0,22">
     <!-- Only as wide as its text: otherwise it would lie invisibly over the buttons on the right and catch their clicks. -->
-    <StackPanel HorizontalAlignment="Left"><TextBlock x:Name="PageTitle" FontSize="29" FontWeight="SemiBold"/>
+    <StackPanel HorizontalAlignment="Left"><TextBlock x:Name="PageTitle" FontSize="29" FontWeight="SemiBold" FontFamily="{DynamicResource TitleFont}" LineHeight="39" LineStackingStrategy="BlockLineHeight"/>
      <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="1,5,0,0"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -402,8 +406,8 @@
     </StackPanel>
    </Grid>
    <StackPanel Grid.Row="1">
-   <Border x:Name="DriverNotice" Visibility="Collapsed" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}"
-    BorderThickness="1" CornerRadius="13" Padding="17,13" Margin="0,0,0,18">
+   <Border x:Name="DriverNotice" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource AccentBrush}"
+    BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="17,13" Margin="0,0,0,18">
     <DockPanel>
      <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{DynamicResource Driver.Get}" Margin="16,0,0,0" Click="GetDriver_Click"/>
      <StackPanel VerticalAlignment="Center">
@@ -412,8 +416,8 @@
      </StackPanel>
     </DockPanel>
    </Border>
-   <Border x:Name="UpdateNotice" Visibility="Collapsed" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}"
-    BorderThickness="1" CornerRadius="13" Padding="17,13" Margin="0,0,0,18">
+   <Border x:Name="UpdateNotice" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource AccentBrush}"
+    BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="17,13" Margin="0,0,0,18">
     <DockPanel>
      <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" x:Name="UpdateNoticeLater" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateLater_Click"/>
      <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" x:Name="UpdateNoticeButton" VerticalAlignment="Center" Margin="16,0,0,0" Click="UpdateDownload_Click"/>
@@ -478,7 +482,7 @@
     </Grid>
    </Grid>
 
-   <Border x:Name="SensorPanel" Grid.Row="3" Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="18,18,8,10">
+   <Border x:Name="SensorPanel" Grid.Row="3" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="18,18,8,10">
     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <!-- What the symbols mean, always in view. -->
      <Border Grid.Row="4" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,6,10,0" Padding="0,8,0,1">
@@ -545,7 +549,7 @@
     </Grid>
    </Border>
 
-   <Border x:Name="LoggingPanel" Grid.Row="3" Visibility="Collapsed" VerticalAlignment="Top" Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="22">
+   <Border x:Name="LoggingPanel" Grid.Row="3" Visibility="Collapsed" VerticalAlignment="Top" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="22">
     <StackPanel>
      <StackPanel x:Name="LogChoices">
       <TextBlock Text="{DynamicResource Log.What}" FontSize="15" FontWeight="SemiBold"/>
@@ -581,7 +585,7 @@
     <StackPanel>
      <WrapPanel x:Name="DriveChoices" Margin="0,0,0,8"/>
      <TextBlock x:Name="SmartMessage" Foreground="{DynamicResource MutedBrush}" FontSize="13" TextWrapping="Wrap"/>
-     <Border x:Name="SmartCard" Visibility="Collapsed" Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="22,18">
+     <Border x:Name="SmartCard" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="22,18">
       <StackPanel>
        <DockPanel>
         <TextBlock x:Name="SmartHealth" DockPanel.Dock="Right" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="20,0,0,0"/>
@@ -664,12 +668,12 @@
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="296"/></Grid.ColumnDefinitions>
       <!-- The stage: what the test is working on. Always dark, because of the pictures, so its colors do not follow the theme. -->
-      <Border x:Name="BenchStage" CornerRadius="13" VerticalAlignment="Top" TextElement.Foreground="White" SizeChanged="BenchStage_SizeChanged">
+      <Border x:Name="BenchStage" CornerRadius="{DynamicResource CardCorner}" VerticalAlignment="Top" TextElement.Foreground="White" SizeChanged="BenchStage_SizeChanged">
        <Border.Background>
         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1B202A" Offset="0"/><GradientStop Color="#10131A" Offset="1"/></LinearGradientBrush>
        </Border.Background>
        <Grid>
-        <Border CornerRadius="13">
+        <Border CornerRadius="{DynamicResource CardCorner}">
          <Border.Background><ImageBrush ImageSource="{Binding Source, ElementName=BenchPicture}" Stretch="UniformToFill"/></Border.Background>
         </Border>
         <Image x:Name="BenchPicture" Visibility="Collapsed"/>
@@ -710,7 +714,7 @@
         <ProgressBar x:Name="BenchProgress" Visibility="Collapsed" Maximum="1" Height="4" VerticalAlignment="Bottom" Margin="13,0" BorderThickness="0" Background="#40FFFFFF" Foreground="{DynamicResource AccentBrush}"/>
        </Grid>
       </Border>
-      <Border Grid.Column="1" Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="18" Margin="14,0,0,0">
+      <Border Grid.Column="1" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="18" Margin="14,0,0,0">
        <StackPanel>
         <StackPanel x:Name="BenchModes">
          <TextBlock Text="{DynamicResource Bench.Mode}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
@@ -748,7 +752,7 @@
       </Border>
      </Grid>
      <TextBlock Text="{DynamicResource Bench.Note}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="2,12,0,0" TextWrapping="Wrap"/>
-     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Margin="0,14,0,0">
+     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="20" Margin="0,14,0,0">
       <StackPanel>
        <DockPanel Margin="0,0,0,10">
         <Button x:Name="BenchClearButton" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{DynamicResource Bench.Clear}" VerticalAlignment="Top" Margin="14,0,0,0" Click="BenchClear_Click"/>
@@ -767,7 +771,7 @@
    <ScrollViewer x:Name="HudPanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Margin="0,0,14,0" VerticalAlignment="Top">
+     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="20" Margin="0,0,14,0" VerticalAlignment="Top">
       <StackPanel>
        <Button x:Name="HudButton" Style="{StaticResource AccentButton}" HorizontalAlignment="Left" Click="HudToggle_Click"/>
        <TextBlock Text="{DynamicResource Hud.Hint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,10,0,14" TextWrapping="Wrap"/>
@@ -837,7 +841,7 @@
        <TextBlock Text="{DynamicResource Hud.OutlineHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
       </StackPanel>
      </Border>
-     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Grid.Column="1" VerticalAlignment="Top">
+     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="20" Grid.Column="1" VerticalAlignment="Top">
       <StackPanel>
        <TextBlock Text="{DynamicResource Hud.Content}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
        <TextBlock Text="{DynamicResource Hud.ContentHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
@@ -866,7 +870,7 @@
 
    <Grid x:Name="GamesPanel" Grid.Row="3" Visibility="Collapsed">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20,16" Margin="0,0,0,14">
+    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="20,16" Margin="0,0,0,14">
      <StackPanel>
       <DockPanel>
        <Button x:Name="GameButton" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" MinWidth="130" Margin="20,0,0,0" VerticalAlignment="Center" Click="Game_Click"/>
@@ -897,7 +901,7 @@
     <TextBlock x:Name="ReportsEmpty" Grid.Row="1" Text="{DynamicResource Report.Empty}" Foreground="{DynamicResource MutedBrush}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
     <Grid x:Name="ReportsArea" Grid.Row="1">
      <Grid.ColumnDefinitions><ColumnDefinition Width="216"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="8">
+     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="8">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="ReportList"/></ScrollViewer>
      </Border>
      <Grid Grid.Column="2">
@@ -918,7 +922,7 @@
    <ScrollViewer x:Name="AlertsPanel" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="1.7*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Margin="0,0,14,0" VerticalAlignment="Top">
+     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="20" Margin="0,0,14,0" VerticalAlignment="Top">
       <StackPanel>
        <TextBlock Text="{DynamicResource Alert.Rules}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
        <TextBlock Text="{DynamicResource Alert.RulesHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
@@ -926,7 +930,7 @@
        <WrapPanel x:Name="AlertAddButtons" Margin="0,6,0,0"/>
       </StackPanel>
      </Border>
-     <Border Background="{DynamicResource CardBrush}" CornerRadius="13" Padding="20" Grid.Column="1" VerticalAlignment="Top">
+     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardCorner}" Padding="20" Grid.Column="1" VerticalAlignment="Top">
       <StackPanel>
        <TextBlock Text="{DynamicResource Alert.How}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,3"/>
        <TextBlock Text="{DynamicResource Alert.HowHint}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
@@ -993,6 +997,15 @@
          <DockPanel x:Name="CustomThemeRow" Margin="0,12,0,0">
           <TextBox x:Name="CustomThemeCode" Width="100" Height="34" MaxLength="7" Style="{StaticResource SearchTextBox}" AutomationProperties.Name="{DynamicResource Theme.Custom}" TextChanged="CustomTheme_TextChanged"/>
           <TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.CustomThemeHint}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+         </DockPanel>
+         <Border Style="{StaticResource SettingLine}"/>
+         <DockPanel>
+          <StackPanel x:Name="EffectChoices" DockPanel.Dock="Right" Style="{StaticResource SettingChoices}">
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Effects" Content="{DynamicResource Set.EffectsMotion}" Tag="Motion" Checked="Effects_Checked"/>
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Effects" Content="{DynamicResource Set.EffectsStill}" Tag="Still" Checked="Effects_Checked"/>
+           <RadioButton Style="{StaticResource ChoiceButton}" GroupName="Effects" Content="{DynamicResource Set.EffectsOff}" Tag="Off" Checked="Effects_Checked"/>
+          </StackPanel>
+          <StackPanel><TextBlock Style="{StaticResource SettingTitle}" Text="{DynamicResource Set.Effects}"/><TextBlock Style="{StaticResource SettingHint}" Text="{DynamicResource Set.EffectsHint}"/></StackPanel>
          </DockPanel>
          <Border Style="{StaticResource SettingLine}"/>
          <DockPanel>
@@ -1300,5 +1313,7 @@
     </ScrollViewer>
    </Grid>
   </Grid>
+  <!-- Lines of the old screen in the terminal theme. -->
+  <Border Grid.ColumnSpan="2" Panel.ZIndex="2" Background="{DynamicResource FrontBrush}" IsHitTestVisible="False"/>
  </Grid>
 </Window>
