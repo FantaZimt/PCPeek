@@ -2,6 +2,11 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## 1.23.1 (2027-01-02)
+
+### Verbessert
+- **Erklärung auf den Sensor-Seiten:** Das Info-Symbol neben der Überschrift zeigt, was du dort alles machen kannst: auswählen, verschieben, färben, Favoriten, HUD, Warnungen und sortieren.
+
 ## 1.23.0 (2027-01-02)
 
 ### Neu

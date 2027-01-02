@@ -566,7 +566,44 @@
         AutomationProperties.Name="{DynamicResource Table.Search}" TextChanged="SearchBox_TextChanged"/>
        <TextBlock x:Name="SearchHint" Text="{DynamicResource Table.Search}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
       </Grid>
-      <StackPanel VerticalAlignment="Center"><TextBlock x:Name="TableTitle" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <StackPanel VerticalAlignment="Center">
+       <DockPanel HorizontalAlignment="Left">
+        <Button x:Name="TableHelp" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE946;" FontSize="14" Width="26" Height="26" Margin="6,-4,0,-4" AutomationProperties.Name="{DynamicResource Table.Help}" Tag="{Binding ElementName=TableHelpCard}"
+                MouseEnter="HelpCard_Open" Click="HelpCard_Open" MouseLeave="HelpCard_Close" LostKeyboardFocus="HelpCard_Close" IsVisibleChanged="HelpCard_IsVisibleChanged"/>
+        <TextBlock x:Name="TableTitle" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+       <Popup x:Name="TableHelpCard" PlacementTarget="{Binding ElementName=TableHelp}" Placement="Bottom" VerticalOffset="6" AllowsTransparency="True" PopupAnimation="Fade">
+        <Border Width="420" Padding="18,15,18,16" CornerRadius="10" BorderThickness="1" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource LineBrush}" TextElement.Foreground="{DynamicResource TextBrush}">
+         <StackPanel>
+           <TextBlock Text="{DynamicResource Table.Help}" FontSize="14" FontWeight="SemiBold"/>
+           <DockPanel Margin="0,11,0,0">
+            <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="&#xE962;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource StepNumber}"/></Border>
+            <StackPanel><TextBlock Text="{DynamicResource Table.Help.Choose}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Table.Help.ChooseHint}" Style="{StaticResource StepHint}"/></StackPanel>
+           </DockPanel>
+           <DockPanel Margin="0,11,0,0">
+            <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="&#xE7C2;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource StepNumber}"/></Border>
+            <StackPanel><TextBlock Text="{DynamicResource Table.Help.Move}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Table.Help.MoveHint}" Style="{StaticResource StepHint}"/></StackPanel>
+           </DockPanel>
+           <DockPanel Margin="0,11,0,0">
+            <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource StepNumber}"/></Border>
+            <StackPanel><TextBlock Text="{DynamicResource Table.Help.Color}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Table.Help.ColorHint}" Style="{StaticResource StepHint}"/></StackPanel>
+           </DockPanel>
+           <DockPanel Margin="0,11,0,0">
+            <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource StepNumber}"/></Border>
+            <StackPanel><TextBlock Text="{DynamicResource Table.Help.Favorite}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Table.Help.FavoriteHint}" Style="{StaticResource StepHint}"/></StackPanel>
+           </DockPanel>
+           <DockPanel Margin="0,11,0,0">
+            <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource StepNumber}"/></Border>
+            <StackPanel><TextBlock Text="{DynamicResource Table.Help.Hud}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Table.Help.HudHint}" Style="{StaticResource StepHint}"/></StackPanel>
+           </DockPanel>
+           <DockPanel Margin="0,11,0,0">
+            <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="&#xE8CB;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource StepNumber}"/></Border>
+            <StackPanel><TextBlock Text="{DynamicResource Table.Help.Sort}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Table.Help.SortHint}" Style="{StaticResource StepHint}"/></StackPanel>
+           </DockPanel>
+           <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,13,0,0" Padding="0,8,0,0"><TextBlock Text="{DynamicResource Table.Help.More}" Style="{StaticResource StepHint}"/></Border>
+         </StackPanel>
+        </Border>
+       </Popup>
        <TextBlock x:Name="TableSubtitle" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
       </StackPanel>
      </DockPanel>
@@ -1401,8 +1438,8 @@
           <StackPanel VerticalAlignment="Center">
            <StackPanel Orientation="Horizontal">
             <TextBlock Text="{DynamicResource Update.Title}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            <Button x:Name="UpdateHelp" Style="{StaticResource IconButton}" Content="&#xE946;" FontSize="13" Width="24" Height="24" Margin="4,-4,0,-4" AutomationProperties.Name="{DynamicResource Update.Help}"
-                    MouseEnter="UpdateHelp_Open" Click="UpdateHelp_Open" MouseLeave="UpdateHelp_Close" LostKeyboardFocus="UpdateHelp_Close" IsVisibleChanged="UpdateHelp_IsVisibleChanged"/>
+            <Button x:Name="UpdateHelp" Style="{StaticResource IconButton}" Content="&#xE946;" FontSize="13" Width="24" Height="24" Margin="4,-4,0,-4" AutomationProperties.Name="{DynamicResource Update.Help}" Tag="{Binding ElementName=UpdateHelpCard}"
+                    MouseEnter="HelpCard_Open" Click="HelpCard_Open" MouseLeave="HelpCard_Close" LostKeyboardFocus="HelpCard_Close" IsVisibleChanged="HelpCard_IsVisibleChanged"/>
             <Popup x:Name="UpdateHelpCard" PlacementTarget="{Binding ElementName=UpdateHelp}" Placement="Bottom" VerticalOffset="6" AllowsTransparency="True" PopupAnimation="Fade">
              <Border Width="400" Padding="18,15,18,16" CornerRadius="10" BorderThickness="1" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource LineBrush}" TextElement.Foreground="{DynamicResource TextBrush}">
               <StackPanel>

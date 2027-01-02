@@ -130,4 +130,24 @@ Partial Class MainWindow
             Views.AskWindow.Ask(Me, "PCPeek", Strings.T("Driver.Browser") & vbCrLf & address, Strings.T("Ask.Close"))
         End Try
     End Sub
+
+    ' ----- Info symbols that explain something. Tag holds the card. -----
+
+    ' A click opens it too, for touch and keyboard.
+    Private Sub HelpCard_Open(sender As Object, e As RoutedEventArgs)
+        GetHelpCard(sender).IsOpen = True
+    End Sub
+
+    Private Sub HelpCard_Close(sender As Object, e As RoutedEventArgs)
+        GetHelpCard(sender).IsOpen = False
+    End Sub
+
+    Private Sub HelpCard_IsVisibleChanged(sender As Object, e As DependencyPropertyChangedEventArgs)
+        Dim card = GetHelpCard(sender)
+        If card IsNot Nothing AndAlso Not CBool(e.NewValue) Then card.IsOpen = False
+    End Sub
+
+    Private Shared Function GetHelpCard(symbol As Object) As Primitives.Popup
+        Return TryCast(DirectCast(symbol, FrameworkElement).Tag, Primitives.Popup)
+    End Function
 End Class

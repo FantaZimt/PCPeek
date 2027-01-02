@@ -2,6 +2,11 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 1.23.1 (2027-01-02)
+
+### Improved
+- **Help on the sensor pages:** The info symbol next to the heading shows everything you can do there: choose, move, color, favorites, HUD, warnings and sorting.
+
 ## 1.23.0 (2027-01-02)
 
 ### New
