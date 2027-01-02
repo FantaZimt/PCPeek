@@ -61,10 +61,10 @@ Partial Class MainWindow
         ThemeLook.Apply(_settings.GetTheme(), _settings.Effects <> ThemeEffects.Off)
     End Sub
 
-    ''' <summary>Picture behind the window, only for the special themes.</summary>
+    ''' <summary>Picture behind the window.</summary>
     Private Sub ShowScene()
         Scene.Ornament = SceneOrnament
-        Scene.Show(_settings.ThemeName, DirectCast(FindResource("AccentBrush"), SolidColorBrush).Color, If(_settings.GetTheme().IsSpecial, _settings.Effects, ThemeEffects.Off))
+        Scene.Show(_settings.ThemeName, DirectCast(FindResource("AccentBrush"), SolidColorBrush).Color, If(_settings.GetTheme().HasGlass, _settings.Effects, ThemeEffects.Off))
     End Sub
 
     Private Sub Effects_Checked(sender As Object, e As RoutedEventArgs)

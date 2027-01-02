@@ -34,7 +34,7 @@ Namespace Views
             _background = card
             _softText = Parse(theme.Colors("SoftTextBrush"))
             For Each entry In theme.Colors
-                If Not cardColors.ContainsKey(entry.Key.Replace("Brush", "")) Then SetBrush(entry.Key, Parse(entry.Value))
+                If Not cardColors.ContainsKey(entry.Key.Replace("Brush", "")) AndAlso Not ThemeLook.GlassKeys.Contains(entry.Key) Then SetBrush(entry.Key, Parse(entry.Value))
             Next
             For Each page In DetailBuilder.AllPages
                 Dim code As String = Nothing
@@ -51,7 +51,6 @@ Namespace Views
             Next
             SetBrush("AccentBrush", accent)
             SetBrush("AccentHoverBrush", Mix(accent, Colors.White, 0.2))
-            SetBrush("AccentSoftBrush", Mix(accent, Parse(theme.Colors("SidebarBrush")), 0.8))
 
             ' Text on an accent-colored button: whichever of dark and white is easier to read.
             Dim dark = Color.FromRgb(&H11, &H13, &H18)

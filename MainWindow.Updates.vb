@@ -1,4 +1,6 @@
 Imports System.Threading
+Imports System.Windows.Media.Animation
+Imports System.Windows.Threading
 Imports PCPeek.Models
 Imports PCPeek.Services
 
@@ -17,6 +19,8 @@ Partial Class MainWindow
     Private _updateProblem As UpdateProblem
     ''' <summary>Unpacked and checked. The files are exchanged when the window has closed.</summary>
     Private _installer As UpdateInstaller
+    ''' <summary>Runs while the check mark in the sidebar tells that there is nothing new.</summary>
+    Private _checkMark As DispatcherTimer
 
     ''' <summary>The automatic check. It stays silent unless there is something new.</summary>
     Private Async Function CheckAfterStartAsync(delays As IEnumerable(Of TimeSpan), ask As Func(Of Task(Of Version))) As Task
@@ -77,8 +81,37 @@ Partial Class MainWindow
             UpdateNoticeTitle.Text = Strings.T(If(isUntrusted, "Update.Warning", "Update.New"), _latestVersion)
             UpdateNoticeText.Text = If(progress <> "", progress, Strings.T("Update.Notice", AboutInfo.AppVersion))
         End If
+        ShowSidebarCheck()
         ShowUpdateWarning(isUntrusted)
         ShowUpdateNotice()
+    End Sub
+
+    ''' <summary>Version and symbol in the system status: turns while checking, then shows the result.</summary>
+    Private Sub ShowSidebarCheck()
+        Dim isChecking = _updateState = UpdateState.Checking
+        Dim isConfirmed = _updateState = UpdateState.UpToDate AndAlso _checkMark IsNot Nothing
+        Dim hasFailed = _updateState = UpdateState.Failed
+        SidebarVersion.Text = AboutInfo.AppVersion
+        SidebarCheck.IsEnabled = UpdateButton.IsEnabled
+        SidebarCheck.ToolTip = If(_updateState = UpdateState.Unknown, Strings.T("Update.Check"), UpdateText.Text)
+        SidebarCheckSymbol.Text = ChrW(If(isConfirmed, &HE73E, If(hasFailed, &HE7BA, &HE72C)))
+        SidebarCheckSymbol.SetResourceReference(TextBlock.ForegroundProperty, If(isConfirmed, "SuccessBrush", If(hasFailed, "WarningBrush", If(isChecking, "AccentBrush", "MutedBrush"))))
+        If isChecking = SidebarCheckTurn.HasAnimatedProperties Then Return
+        SidebarCheckTurn.BeginAnimation(RotateTransform.AngleProperty,
+            If(isChecking, New DoubleAnimation(0, 360, TimeSpan.FromSeconds(1)) With {.RepeatBehavior = RepeatBehavior.Forever}, Nothing))
+    End Sub
+
+    Private Sub ShowCheckMark()
+        _checkMark?.Stop()
+        Dim timer As New DispatcherTimer() With {.Interval = TimeSpan.FromSeconds(4)}
+        AddHandler timer.Tick,
+            Sub()
+                timer.Stop()
+                If _checkMark Is timer Then _checkMark = Nothing
+                ShowUpdateState()
+            End Sub
+        _checkMark = timer
+        timer.Start()
     End Sub
 
     ''' <summary>A wrong signature must not look like an ordinary message.</summary>
@@ -160,7 +193,10 @@ Partial Class MainWindow
     Private Async Sub Update_Click(sender As Object, e As RoutedEventArgs)
         _updateState = UpdateState.Checking
         ShowUpdateState()
-        TakeOverResult(Await UpdateChecker.GetLatestAsync())
+        Dim latest = Await UpdateChecker.GetLatestAsync()
+        If _closing.IsCancellationRequested Then Return
+        ShowCheckMark()
+        TakeOverResult(latest)
     End Sub
 
     Private Sub UpdateToggle_Click(sender As Object, e As RoutedEventArgs)

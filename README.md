@@ -34,7 +34,7 @@
 | 🔔 **Warnungen** | Meldet sich, wenn ein Wert über oder unter deiner Grenze liegt. |
 | 💾 **Laufwerke** | Liest die SMART-Werte aus und schätzt den Zustand ein. |
 | 📝 **Aufzeichnung** | Speichert Messwerte als CSV-Datei, zum Beispiel für Excel. Einschalten unter **Einstellungen → Allgemein**. |
-| 🎨 **Designs** | 23 fertige Designs, ein eigenes und Farben passend zum Hersteller. Die besonderen wie Lava oder Zuckerwatte haben bewegte Hintergründe. |
+| 🎨 **Designs** | 23 fertige Designs, ein eigenes und Farben passend zum Hersteller. Fast alle mit Glas-Look und bewegtem Hintergrund, von Lichtwellen bis Lava. |
 
 ### Spielberichte
 

@@ -34,7 +34,7 @@
 | 🔔 **Warnings** | Tells you when a value goes above or below your limit. |
 | 💾 **Storage** | Reads the SMART values and rates the health of your drives. |
 | 📝 **Recording** | Saves readings as a CSV file, for Excel for example. Switch it on under **Settings → General**. |
-| 🎨 **Themes** | 23 ready-made themes, one of your own, and colors that match the manufacturer. The special ones, such as Lava or Candy, have moving backgrounds. |
+| 🎨 **Themes** | 23 ready-made themes, one of your own, and colors that match the manufacturer. Almost all with a glass look and a moving background, from waves of light to lava. |
 
 ### Game reports
 

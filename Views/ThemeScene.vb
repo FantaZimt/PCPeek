@@ -4,7 +4,7 @@ Imports PCPeek.Services
 
 Namespace Views
     ''' <summary>
-    ''' Picture behind the whole window for the special themes, for example glowing lava. What it shows is in ThemeScene.Pictures.vb.
+    ''' Picture behind the whole window: waves of light, or for example glowing lava in the special themes. What it shows is in ThemeScene.Pictures.vb.
     ''' It only moves while the window is in use, so it costs nothing next to a game.
     ''' </summary>
     Partial Public NotInheritable Class ThemeScene

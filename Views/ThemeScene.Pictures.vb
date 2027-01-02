@@ -1,8 +1,9 @@
 Imports System.Windows.Media.Animation
+Imports System.Windows.Media.Imaging
 Imports PCPeek.Services
 
 Namespace Views
-    ' One picture per special theme. Everything is drawn from simple shapes, so it is sharp in every window size.
+    ' One picture per special theme, and waves of light for all others. Everything is drawn from simple shapes, so it is sharp in every window size.
     Partial Class ThemeScene
         ' Every start gives the same picture.
         Private Const Seed As Integer = 7
@@ -22,6 +23,8 @@ Namespace Views
                     PaintBlueprint(width, height)
                 Case Theme.Custom
                     PaintCustom(width, height)
+                Case Else
+                    PaintWaves(width, height)
             End Select
         End Sub
 
@@ -171,7 +174,7 @@ Namespace Views
             Next
             Dim disc = AddOrnamentTo(Me, Nothing, CreateFade(Color.FromRgb(255, 214, 90), _accent), Nothing, 0)
             disc.Data = Geometry.Combine(sun, gaps, GeometryCombineMode.Exclude, Nothing)
-            disc.Opacity = 0.5
+            disc.Opacity = 0.42
 
             Dim rays As New StreamGeometry()
             Using pen = rays.Open()
@@ -345,6 +348,136 @@ Namespace Views
             Return Appearance.Parse(ColorMath.ToHex(New HsvColor((own.Hue + degrees + 360) Mod 360, own.Saturation, own.Brightness)))
         End Function
 
+        ' ----- All other themes: waves of light in the accent color -----
+
+        ' The pictures are a little larger than the window, so their edge stays hidden while they move.
+        Private Const WaveMargin As Double = 20
+
+        Private Sub PaintWaves(width As Double, height As Double)
+            Dim isLight = Theme.Find(_theme).IsLight
+            ' On light themes the same strength is much harder to see.
+            Dim power = If(isLight, 0.8, 0.55)
+            ' Almost white light, as in the graphite theme, outshines gray text sooner than a strong color.
+            If Not isLight AndAlso ColorMath.PerceivedBrightness(_accent.ToString().Remove(1, 2)) > 0.72 Then power = 0.4
+            Dim bright = Appearance.Mix(_accent, If(isLight, Colors.White, Color.FromRgb(255, 225, 170)), 0.3)
+            Swing(AddGlow(width * 0.02, height * 0.82, width * 0.36, height * 0.5, _accent, 0.34 * power), OpacityProperty, 0.7, 1, 11)
+            Swing(AddGlow(width, height * 0.06, width * 0.42, height * 0.5, _accent, 0.34 * power), OpacityProperty, 1, 0.7, 13)
+            Swing(AddGlow(width * 0.98, height * 0.92, width * 0.3, height * 0.42, _accent, 0.2 * power), OpacityProperty, 0.7, 1, 9, 0.4)
+
+            Dim back = AddWaveLayer(width, height, 23)
+            AddWave(back, {(1.03, 0.13), (0.84, 0.17), (0.72, 0.36), (0.5, 0.36), (0.3, 0.36), (0.12, 0.42), (-0.03, 0.66)}, width, height, _accent, power * 0.4)
+            AddWave(back, {(-0.03, 0.86), (0.2, 0.74), (0.34, 1.04), (0.6, 0.98), (0.8, 0.93), (0.9, 0.7), (1.03, 0.76)}, width, height, _accent, power * 0.4)
+            Dim front = AddWaveLayer(width, height, 17)
+            Dim upper = {(X:=1.03, Y:=0.05), (X:=0.8, Y:=0.09), (X:=0.74, Y:=0.27), (X:=0.5, Y:=0.29), (X:=0.3, Y:=0.31), (X:=0.14, Y:=0.34), (X:=-0.03, Y:=0.56)}
+            Dim lower = {(X:=-0.03, Y:=0.7), (X:=0.16, Y:=0.6), (X:=0.3, Y:=1.0), (X:=0.54, Y:=0.94), (X:=0.76, Y:=0.88), (X:=0.86, Y:=0.56), (X:=1.03, Y:=0.62)}
+            AddSheets(front, {upper, lower}, _accent, power)
+            AddWave(front, upper, width, height, bright, power)
+            AddWave(front, lower, width, height, bright, power * 0.85)
+        End Sub
+
+        ''' <summary>The graphics card keeps the finished layer and only moves it. Drawing the wide curves again every time would be slow.</summary>
+        Private Function AddWaveLayer(width As Double, height As Double, seconds As Double) As Canvas
+            Dim layer As New Canvas() With {
+                .Width = width + WaveMargin * 2, .Height = height + WaveMargin * 2, .ClipToBounds = True, .CacheMode = New BitmapCache(VisualTreeHelper.GetDpi(Me).DpiScaleX)}
+            SetLeft(layer, -WaveMargin)
+            SetTop(layer, -WaveMargin)
+            Dim way As New TranslateTransform()
+            layer.RenderTransform = way
+            Children.Add(layer)
+            Swing(way, TranslateTransform.XProperty, -14, 14, seconds, 0.25)
+            Swing(way, TranslateTransform.YProperty, -7, 7, seconds * 0.7, 0.25)
+            Return layer
+        End Function
+
+        ''' <param name="spots">Start and then three points for each bend, as shares of the window.</param>
+        Private Shared Sub AddWave(layer As Canvas, spots As (X As Double, Y As Double)(), width As Double, height As Double, color As Color, power As Double)
+            Dim points = spots.Select(Function(spot) New Point(spot.X * width + WaveMargin, spot.Y * height + WaveMargin)).ToList()
+            Dim line = CreateCurve(points)
+            For Each stroke In {(Size:=46.0, Opacity:=0.03), (Size:=30.0, Opacity:=0.03), (Size:=18.0, Opacity:=0.05), (Size:=9.0, Opacity:=0.09), (Size:=4.5, Opacity:=0.18), (Size:=1.4, Opacity:=0.85)}
+                Dim tint As New LinearGradientBrush() With {.StartPoint = New Point(0, 0), .EndPoint = New Point(1, 0)}
+                For Each part In {(Place:=0.0, Share:=0.9), (Place:=0.25, Share:=0.35), (Place:=0.5, Share:=0.25), (Place:=0.75, Share:=1.0), (Place:=1.0, Share:=0.7)}
+                    tint.GradientStops.Add(New GradientStop(Color.FromArgb(CByte(255 * stroke.Opacity * part.Share * power), color.R, color.G, color.B), part.Place))
+                Next
+                tint.Freeze()
+                AddOrnamentTo(layer, Nothing, Nothing, tint, stroke.Size).Data = line
+            Next
+        End Sub
+
+        Private Shared Function CreateCurve(points As List(Of Point)) As Geometry
+            Dim curve As New StreamGeometry()
+            Using pen = curve.Open()
+                pen.BeginFigure(points(0), False, False)
+                pen.PolyBezierTo(points.Skip(1).ToList(), True, True)
+            End Using
+            curve.Freeze()
+            Return curve
+        End Function
+
+        ''' <summary>
+        ''' Soft light that hangs below the lines. It is so faint that normal drawing would round it to visible stripes and wrong colors,
+        ''' so every pixel is rounded up or down by chance.
+        ''' </summary>
+        Private Shared Sub AddSheets(layer As Canvas, waves As (X As Double, Y As Double)()(), color As Color, power As Double)
+            ' Light without edges does not need every pixel.
+            Dim scale = Math.Min(0.5, 800 / layer.Width)
+            Dim columns = CInt(layer.Width * scale)
+            Dim rows = CInt(layer.Height * scale)
+            Dim reach = rows * 0.27
+            Dim light(columns * rows - 1) As Single
+            For Each wave In waves
+                Dim heights = GetHeights(wave, columns, (layer.Width - WaveMargin * 2) * scale, (layer.Height - WaveMargin * 2) * scale, WaveMargin * scale)
+                For column = 0 To columns - 1
+                    Dim share = 0.6 + 0.4 * Math.Abs(column / columns * 2 - 1)
+                    For row = Math.Max(0, CInt(Math.Floor(heights(column))) - 1) To Math.Min(rows - 1, CInt(heights(column) + reach))
+                        Dim rest = Math.Clamp(1 - (row - heights(column)) / reach, 0, 1)
+                        ' The light starts softly, otherwise the edge would show steps.
+                        Dim edge = Math.Clamp((row - heights(column) + 1.5) / 3, 0, 1)
+                        light(row * columns + column) += CSng(0.3 * power * share * edge * rest * rest)
+                    Next
+                Next
+            Next
+
+            Dim random As New Random(Seed)
+            Dim pixels(columns * rows * 4 - 1) As Byte
+            For index = 0 To light.Length - 1
+                Dim strength = light(index)
+                If strength <= 0 Then Continue For
+                Dim chance = random.NextDouble()
+                Dim alpha = CInt(Math.Floor(strength * 255 + chance))
+                pixels(index * 4) = CByte(Math.Min(alpha, CInt(Math.Floor(color.B * strength + chance))))
+                pixels(index * 4 + 1) = CByte(Math.Min(alpha, CInt(Math.Floor(color.G * strength + chance))))
+                pixels(index * 4 + 2) = CByte(Math.Min(alpha, CInt(Math.Floor(color.R * strength + chance))))
+                pixels(index * 4 + 3) = CByte(alpha)
+            Next
+            Dim picture = BitmapSource.Create(columns, rows, 96, 96, PixelFormats.Pbgra32, Nothing, pixels, columns * 4)
+            picture.Freeze()
+            layer.Children.Add(New Image() With {.Source = picture, .Width = layer.Width, .Height = layer.Height, .Stretch = Stretch.Fill})
+        End Sub
+
+        ''' <summary>Height of the line above each column of pixels.</summary>
+        Private Shared Function GetHeights(wave As (X As Double, Y As Double)(), columns As Integer, width As Double, height As Double, margin As Double) As Double()
+            Dim heights(columns - 1) As Double
+            Dim ordered = If(wave.First().X > wave.Last().X, wave.Reverse().ToArray(), wave)
+            Dim column = 0
+            For bend = 0 To ordered.Length - 4 Step 3
+                For stepNumber = 0 To columns
+                    Dim t = stepNumber / columns
+                    Dim u = 1 - t
+                    Dim blend = Function(a As Double, b As Double, c As Double, d As Double) u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d
+                    Dim x = blend(ordered(bend).X, ordered(bend + 1).X, ordered(bend + 2).X, ordered(bend + 3).X) * width + margin
+                    Dim y = blend(ordered(bend).Y, ordered(bend + 1).Y, ordered(bend + 2).Y, ordered(bend + 3).Y) * height + margin
+                    Do While column < columns AndAlso column <= x
+                        heights(column) = y
+                        column += 1
+                    Loop
+                Next
+            Next
+            ' The lines end a little outside of the window.
+            For rest = column To columns - 1
+                heights(rest) = heights(Math.Max(0, column - 1))
+            Next
+            Return heights
+        End Function
         ' ----- Shapes -----
 
         Private Function AddGlow(x As Double, y As Double, radiusX As Double, radiusY As Double, color As Color, strength As Double) As Shapes.Ellipse

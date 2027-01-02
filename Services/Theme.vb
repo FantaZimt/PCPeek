@@ -39,6 +39,13 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Tiles like glass in front of a picture. Not for the black theme: on an OLED screen black pixels are switched off.</summary>
+        Public ReadOnly Property HasGlass As Boolean
+            Get
+                Return Name <> "Black"
+            End Get
+        End Property
+
         ''' <summary>Dark text on a light background.</summary>
         Public ReadOnly Property IsLight As Boolean
             Get

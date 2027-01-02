@@ -1,11 +1,11 @@
 <UserControl x:Class="Views.AlertCard"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
- <!-- Own colors, independent of the theme, because the card has to be readable on top of any game. -->
+ <!-- Own colors, independent of the theme, because the card has to be readable on top of any game. Only the glass comes from Views/ThemeLook.vb. -->
  <Grid Width="350" Margin="0,5">
   <Grid.RenderTransform><TranslateTransform x:Name="Slide"/></Grid.RenderTransform>
   <!-- The shadow has its own border, because a shadow on the content would make the text blurry. -->
-  <Border CornerRadius="13" Background="#F5161920">
+  <Border CornerRadius="13" Background="{DynamicResource AlertBrush}">
    <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.5"/></Border.Effect>
   </Border>
   <Border CornerRadius="13" BorderBrush="#33FFFFFF" BorderThickness="1">
