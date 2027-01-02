@@ -18,6 +18,7 @@ Namespace Services
         Private ReadOnly _gate As New Object()
         Private ReadOnly _averages As New Dictionary(Of String, RunningAverage)()
         Private _computer As Computer
+        Private _findingMemory As Task = Task.CompletedTask
         Private _disposed As Boolean
 
         ''' <summary>PawnIO is the kernel driver LibreHardwareMonitor needs for CPU and mainboard sensors.</summary>
@@ -48,7 +49,6 @@ Namespace Services
                     .IsCpuEnabled = True,
                     .IsGpuEnabled = True,
                     .IsMotherboardEnabled = True,
-                    .IsMemoryEnabled = True,
                     .IsStorageEnabled = True,
                     .IsNetworkEnabled = True,
                     .IsControllerEnabled = True,
@@ -58,7 +58,19 @@ Namespace Services
                 }
                 computer.Open()
                 _computer = computer
+                _findingMemory = Task.Run(Sub() FindMemory(computer))
             End SyncLock
+        End Sub
+
+        ' Asking every memory slot for its module can take longer than everything else together.
+        ' So it runs beside the first readings; until then MemoryReader helps out.
+        Private Shared Sub FindMemory(computer As Computer)
+            Try
+                computer.IsMemoryEnabled = True
+            Catch ex As Exception
+                ' Then there are only the values from Windows, without the modules.
+                Debug.WriteLine($"Memory: {ex.Message}")
+            End Try
         End Sub
 
         ''' <summary>Refreshes all hardware and returns every sensor it exposes.</summary>
@@ -70,6 +82,7 @@ Namespace Services
                 For Each hardware In _computer.Hardware
                     ReadHardware(hardware, hardware.Name, GetCategory(hardware.HardwareType), readings, seen)
                 Next
+                If Not readings.Any(Function(reading) reading.Category = HardwareCategory.Memory) Then readings.AddRange(MemoryReader.Read().Select(AddressOf AddStatistics))
             End SyncLock
             Return readings
         End Function
@@ -144,12 +157,16 @@ Namespace Services
         End Sub
 
         Public Sub Dispose() Implements IDisposable.Dispose
+            Dim computer As Computer
             SyncLock _gate
                 _disposed = True
-                If _computer Is Nothing Then Return
-                _computer.Close()
+                computer = _computer
                 _computer = Nothing
             End SyncLock
+            If computer Is Nothing Then Return
+            ' It must not be closed while it is still looking for the memory.
+            _findingMemory.Wait()
+            computer.Close()
         End Sub
 
         Private Sub ReadHardware(hardware As IHardware, name As String, category As HardwareCategory,
@@ -192,6 +209,17 @@ Namespace Services
                 ReadHardware(child, $"{hardware.Name} ({child.Name})", category, readings, seen)
             Next
         End Sub
+
+        ' For values that do not come from the library, which counts minimum and maximum itself.
+        Private Function AddStatistics(reading As SensorReading) As SensorReading
+            reading.Average = AddToAverage(reading.Id, reading.Value)
+            Dim average = _averages(reading.Id)
+            average.Minimum = If(average.Minimum.HasValue, Math.Min(average.Minimum.Value, reading.Value.Value), reading.Value)
+            average.Maximum = If(average.Maximum.HasValue, Math.Max(average.Maximum.Value, reading.Value.Value), reading.Value)
+            reading.Minimum = average.Minimum
+            reading.Maximum = average.Maximum
+            Return reading
+        End Function
 
         ''' <summary>Average of all readings since the start or the last reset.</summary>
         Private Function AddToAverage(id As String, value As Single?) As Single?
@@ -244,6 +272,8 @@ Namespace Services
         Private NotInheritable Class RunningAverage
             Public Property Sum As Double
             Public Property Count As Long
+            Public Property Minimum As Single?
+            Public Property Maximum As Single?
         End Class
     End Class
 End Namespace

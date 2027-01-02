@@ -33,6 +33,7 @@
 - `Models/HardwareFacts.vb`, `Services/CardChips.vb`: what is built into this PC, shown as short chips on the tiles
 - `Services/CardMakers.vb`: who built the graphics card, for example ASUS or Palit
 - `Services/GraphicsReader.vb`: Resizable BAR, PCI Express connection and driver of the graphics card
+- `Services/MemoryReader.vb`: how full the memory is, until the memory modules have been found
 - `Services/NetworkReader.vb`: speed and addresses of the network adapters
 - `Services/MemoryChannels.vb`: single, dual or quad channel, from the names of the memory slots
 - `Services/SensorLogger.vb`: CSV recordings, saved in `Documents\PCPeek`
