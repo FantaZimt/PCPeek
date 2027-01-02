@@ -133,7 +133,7 @@ Namespace Services
         ' Only call this inside the lock.
         Private Function ReadAll() As List(Of SensorReading)
             Dim readings As New List(Of SensorReading)()
-            Dim seen As New HashSet(Of String)()
+            Dim seen As New Dictionary(Of String, String)()
             For Each hardware In _computer.Hardware.OrderBy(Function(entry) Array.IndexOf(Order, entry.HardwareType))
                 ReadHardware(hardware, hardware.Name, GetCategory(hardware.HardwareType), readings, seen)
             Next
@@ -228,7 +228,7 @@ Namespace Services
         End Sub
 
         Private Sub ReadHardware(hardware As IHardware, name As String, category As HardwareCategory,
-                                        readings As List(Of SensorReading), seen As HashSet(Of String))
+                                        readings As List(Of SensorReading), seen As Dictionary(Of String, String))
             ' One failing device must not take down the others. Its values are shown as missing, not as stale numbers.
             Dim updated = True
             Try
@@ -240,8 +240,8 @@ Namespace Services
 
             Dim hardwareId = hardware.Identifier.ToString()
             For Each sensor In hardware.Sensors
-                Dim id = sensor.Identifier.ToString()
-                If Not seen.Add(id) Then Continue For
+                Dim id = FindFreeId(sensor.Identifier.ToString(), sensor.Name, seen)
+                If id = "" Then Continue For
 
                 ' The library would otherwise keep 24 hours of history per sensor in memory.
                 If sensor.ValuesTimeWindow <> TimeSpan.Zero Then sensor.ValuesTimeWindow = TimeSpan.Zero
@@ -267,6 +267,20 @@ Namespace Services
                 ReadHardware(child, $"{hardware.Name} ({child.Name})", category, readings, seen)
             Next
         End Sub
+
+        ''' <summary>
+        ''' The library gives some different sensors the same id, for example the load of "GPU Bus" and "GPU Memory" with NVIDIA.
+        ''' Then the second one gets its name added. Empty for a sensor that is really listed twice.
+        ''' </summary>
+        ''' <param name="seen">The ids so far with the names of their sensors.</param>
+        Public Shared Function FindFreeId(id As String, name As String, seen As Dictionary(Of String, String)) As String
+            Dim other As String = Nothing
+            If seen.TryGetValue(id, other) Then
+                If other = name Then Return ""
+                id = $"{id}/{name.ToLowerInvariant().Replace(" "c, "-"c)}"
+            End If
+            Return If(seen.TryAdd(id, name), id, "")
+        End Function
 
         ' For values that do not come from the library, which counts minimum and maximum itself.
         Private Function AddStatistics(reading As SensorReading) As SensorReading

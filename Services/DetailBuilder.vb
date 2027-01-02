@@ -164,6 +164,8 @@ Namespace Services
             Dim power = If(SensorPicker.Find(sensors, ReadingKind.Power, "GPU Package"), SensorPicker.Find(sensors, ReadingKind.Power, "GPU Total"))
             Dim used = SensorPicker.Find(sensors, ReadingKind.SmallData, "GPU Memory Used")
             Dim total = SensorPicker.Find(sensors, ReadingKind.SmallData, "GPU Memory Total")
+            ' The same as used and total together, which have their own tile.
+            Dim memory = If(used Is Nothing OrElse total Is Nothing, Nothing, SensorPicker.Find(sensors, ReadingKind.Load, "GPU Memory"))
 
             Dim main As New DetailSection() With {.Key = "main", .Size = DetailTileSize.Large}
             main.Tiles.Add(CreateTile("gpu.load", Strings.T("Card.Load"), ReadingKind.Load, load))
@@ -190,7 +192,8 @@ Namespace Services
 
             ' Video, copying and so on. Windows lists some of these units several times; the busiest one counts.
             Dim loads = sensors.Where(Function(sensor) sensor.Kind = ReadingKind.Load AndAlso IsUsed(sensor) AndAlso sensor IsNot load AndAlso
-                                          Not sensor.Name.Contains("Power", StringComparison.Ordinal)).ToList()
+                                          Not sensor.Name.Contains("Power", StringComparison.Ordinal) AndAlso
+                                          sensor IsNot memory).ToList()
             Dim units As New DetailSection() With {.Key = "units", .Title = Strings.T("Detail.GpuUnits"), .Columns = 6, .Size = DetailTileSize.Small}
             For Each group In loads.GroupBy(Function(sensor) sensor.Name)
                 Dim busiest = group.OrderByDescending(Function(sensor) If(sensor.Value, 0.0F)).First()
@@ -198,7 +201,7 @@ Namespace Services
             Next
             If units.Tiles.Count > 0 Then content.Sections.Add(units)
 
-            AddRows(content, sensors.Except(extra).Except(loads), {temperature, load, clock, power, used, total})
+            AddRows(content, sensors.Except(extra).Except(loads), {temperature, load, clock, power, used, total, memory})
             Return content
         End Function
 
