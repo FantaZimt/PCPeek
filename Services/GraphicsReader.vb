@@ -123,6 +123,11 @@ Namespace Services
             Return cards
         End Function
 
+        ''' <summary>Whether graphics by Intel are in this PC, on a card or inside the processor.</summary>
+        Public Function HasIntel() As Boolean
+            Return GetDeviceIds().Any(Function(id) id.StartsWith("PCI\VEN_8086", StringComparison.OrdinalIgnoreCase))
+        End Function
+
         ''' <summary>Nothing if a statement would not be reliable or not useful.</summary>
         Public Function JudgeBar(name As String, barBytes As ULong, memoryBytes As ULong) As Boolean?
             If barBytes = 0 OrElse memoryBytes < LeastMemory OrElse BuiltIn.IsMatch(name) Then Return Nothing

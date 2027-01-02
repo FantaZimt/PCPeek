@@ -1,3 +1,4 @@
+Imports System.Collections.Concurrent
 Imports LibreHardwareMonitor.Hardware
 Imports PCPeek.Models
 
@@ -15,10 +16,17 @@ Namespace Services
     Public Class HardwareService
         Implements IDisposable
 
+        ' The kinds are found at the same time, so the library lists them in a different order every time.
+        Private Shared ReadOnly Order As HardwareType() = {
+            HardwareType.Motherboard, HardwareType.Cpu, HardwareType.Memory, HardwareType.GpuAmd, HardwareType.GpuNvidia, HardwareType.GpuIntel,
+            HardwareType.PowerMonitor, HardwareType.Cooler, HardwareType.EmbeddedController, HardwareType.Storage, HardwareType.Network,
+            HardwareType.Psu, HardwareType.Battery}
+
         Private ReadOnly _gate As New Object()
         Private ReadOnly _averages As New Dictionary(Of String, RunningAverage)()
         Private _computer As Computer
         Private _findingMemory As Task = Task.CompletedTask
+        Private _readCount As Long
         Private _disposed As Boolean
 
         ''' <summary>PawnIO is the kernel driver LibreHardwareMonitor needs for CPU and mainboard sensors.</summary>
@@ -45,28 +53,61 @@ Namespace Services
         Public Sub Start()
             SyncLock _gate
                 If _disposed OrElse _computer IsNot Nothing Then Return
-                Dim computer As New Computer() With {
-                    .IsCpuEnabled = True,
-                    .IsGpuEnabled = True,
-                    .IsMotherboardEnabled = True,
-                    .IsStorageEnabled = True,
-                    .IsNetworkEnabled = True,
-                    .IsControllerEnabled = True,
-                    .IsPsuEnabled = True,
-                    .IsBatteryEnabled = True,
-                    .IsPowerMonitorEnabled = True
-                }
+                Dim computer As New Computer()
                 computer.Open()
                 _computer = computer
                 _findingMemory = Task.Run(Sub() FindMemory(computer))
+                FindHardware(computer)
             End SyncLock
+        End Sub
+
+        ' Once the computer is open, switching a kind on makes the library look for it. They do not depend on each other,
+        ' so they all run at the same time. That takes as long as the slowest one instead of all of them together.
+        Private Shared Sub FindHardware(computer As Computer)
+            Dim problems As New ConcurrentQueue(Of Exception)()
+            Dim find = Function(switchOn As Action) Task.Run(
+                Sub()
+                    Try
+                        switchOn()
+                    Catch ex As Exception
+                        ' One kind that fails must not hide the others.
+                        Debug.WriteLine($"Hardware: {ex.Message}")
+                        problems.Enqueue(ex)
+                    End Try
+                End Sub)
+
+            Using New ShortPauses()
+                Dim processor = find(Sub() computer.IsCpuEnabled = True)
+                Dim graphics = find(Sub()
+                                        ' The library finds graphics by Intel only if it already knows the processor.
+                                        If GraphicsReader.HasIntel() Then processor.Wait()
+                                        computer.IsGpuEnabled = True
+                                    End Sub)
+                Task.WaitAll(
+                    processor, graphics,
+                    find(Sub() computer.IsMotherboardEnabled = True),
+                    find(Sub() computer.IsStorageEnabled = True),
+                    find(Sub() computer.IsNetworkEnabled = True),
+                    find(Sub()
+                             computer.IsControllerEnabled = True
+                             computer.IsPsuEnabled = True
+                             computer.IsBatteryEnabled = True
+                             computer.IsPowerMonitorEnabled = True
+                         End Sub))
+            End Using
+            Dim problem As Exception = Nothing
+            If problems.TryPeek(problem) AndAlso Not computer.Hardware.Any(Function(hardware) hardware.HardwareType <> HardwareType.Memory) Then
+                Throw New InvalidOperationException(problem.Message, problem)
+            End If
         End Sub
 
         ' Asking every memory slot for its module can take longer than everything else together.
         ' So it runs beside the first readings; until then MemoryReader helps out.
         Private Shared Sub FindMemory(computer As Computer)
             Try
-                computer.IsMemoryEnabled = True
+                Using New ShortPauses()
+                    computer.IsMemoryEnabled = True
+                End Using
             Catch ex As Exception
                 ' Then there are only the values from Windows, without the modules.
                 Debug.WriteLine($"Memory: {ex.Message}")
@@ -75,15 +116,28 @@ Namespace Services
 
         ''' <summary>Refreshes all hardware and returns every sensor it exposes.</summary>
         Public Function Read() As List(Of SensorReading)
-            Dim readings As New List(Of SensorReading)()
             SyncLock _gate
-                If _computer Is Nothing Then Return readings
-                Dim seen As New HashSet(Of String)()
-                For Each hardware In _computer.Hardware
-                    ReadHardware(hardware, hardware.Name, GetCategory(hardware.HardwareType), readings, seen)
-                Next
-                If Not readings.Any(Function(reading) reading.Category = HardwareCategory.Memory) Then readings.AddRange(MemoryReader.Read().Select(AddressOf AddStatistics))
+                If _computer Is Nothing Then Return New List(Of SensorReading)()
+                _readCount += 1
+                If _readCount = 1 Then
+                    Using New ShortPauses()
+                        Return ReadAll()
+                    End Using
+                End If
+                ' The first reading covers only a moment, in which the app itself is busy starting. It would spoil the maximum.
+                If _readCount = 2 Then ClearStatistics()
+                Return ReadAll()
             End SyncLock
+        End Function
+
+        ' Only call this inside the lock.
+        Private Function ReadAll() As List(Of SensorReading)
+            Dim readings As New List(Of SensorReading)()
+            Dim seen As New HashSet(Of String)()
+            For Each hardware In _computer.Hardware.OrderBy(Function(entry) Array.IndexOf(Order, entry.HardwareType))
+                ReadHardware(hardware, hardware.Name, GetCategory(hardware.HardwareType), readings, seen)
+            Next
+            If Not readings.Any(Function(reading) reading.Category = HardwareCategory.Memory) Then readings.AddRange(MemoryReader.Read().Select(AddressOf AddStatistics))
             Return readings
         End Function
 
@@ -148,12 +202,16 @@ Namespace Services
         ''' <summary>Starts minimum, average and maximum again from now.</summary>
         Public Sub ResetStatistics()
             SyncLock _gate
-                If _computer Is Nothing Then Return
-                _averages.Clear()
-                For Each hardware In _computer.Hardware
-                    ResetHardware(hardware)
-                Next
+                If _computer IsNot Nothing Then ClearStatistics()
             End SyncLock
+        End Sub
+
+        ' Only call this inside the lock.
+        Private Sub ClearStatistics()
+            _averages.Clear()
+            For Each hardware In _computer.Hardware
+                ResetHardware(hardware)
+            Next
         End Sub
 
         Public Sub Dispose() Implements IDisposable.Dispose
