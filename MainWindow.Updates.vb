@@ -223,6 +223,19 @@ Partial Class MainWindow
         Await InstallUpdateAsync(AddressOf UpdateSource.LoadAsync)
     End Sub
 
+    ' A click opens it too, for touch and keyboard.
+    Private Sub UpdateHelp_Open(sender As Object, e As RoutedEventArgs)
+        UpdateHelpCard.IsOpen = True
+    End Sub
+
+    Private Sub UpdateHelp_Close(sender As Object, e As RoutedEventArgs)
+        UpdateHelpCard.IsOpen = False
+    End Sub
+
+    Private Sub UpdateHelp_IsVisibleChanged(sender As Object, e As DependencyPropertyChangedEventArgs)
+        If Not UpdateHelp.IsVisible Then UpdateHelpCard.IsOpen = False
+    End Sub
+
     Private Sub UpdateCancel_Click(sender As Object, e As RoutedEventArgs)
         _loading?.Cancel()
     End Sub

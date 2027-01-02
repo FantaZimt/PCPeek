@@ -1277,7 +1277,39 @@
           <Button x:Name="UpdateCancel" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource ActionButton}" Content="{DynamicResource Update.Cancel}" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateCancel_Click"/>
           <Button x:Name="UpdateDownload" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource AccentButton}" VerticalAlignment="Center" Margin="10,0,0,0" Click="UpdateDownload_Click"/>
           <StackPanel VerticalAlignment="Center">
-           <TextBlock Text="{DynamicResource Update.Title}" FontSize="13" FontWeight="SemiBold"/>
+           <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{DynamicResource Update.Title}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <Button x:Name="UpdateHelp" Style="{StaticResource IconButton}" Content="&#xE946;" FontSize="13" Width="24" Height="24" Margin="4,-4,0,-4" AutomationProperties.Name="{DynamicResource Update.Help}"
+                    MouseEnter="UpdateHelp_Open" Click="UpdateHelp_Open" MouseLeave="UpdateHelp_Close" LostKeyboardFocus="UpdateHelp_Close" IsVisibleChanged="UpdateHelp_IsVisibleChanged"/>
+            <Popup x:Name="UpdateHelpCard" PlacementTarget="{Binding ElementName=UpdateHelp}" Placement="Bottom" VerticalOffset="6" AllowsTransparency="True" PopupAnimation="Fade">
+             <Border Width="400" Padding="18,15,18,16" CornerRadius="10" BorderThickness="1" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource LineBrush}" TextElement.Foreground="{DynamicResource TextBrush}">
+              <StackPanel>
+              <TextBlock Text="{DynamicResource Update.Help}" FontSize="14" FontWeight="SemiBold"/>
+              <DockPanel Margin="0,11,0,0">
+               <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="1" Style="{StaticResource StepNumber}"/></Border>
+               <StackPanel><TextBlock Text="{DynamicResource Update.Help.Search}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Update.Help.SearchHint}" Style="{StaticResource StepHint}"/></StackPanel>
+              </DockPanel>
+              <DockPanel Margin="0,11,0,0">
+               <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="2" Style="{StaticResource StepNumber}"/></Border>
+               <StackPanel><TextBlock Text="{DynamicResource Update.Help.Load}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Update.Help.LoadHint}" Style="{StaticResource StepHint}"/></StackPanel>
+              </DockPanel>
+              <DockPanel Margin="0,11,0,0">
+               <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="3" Style="{StaticResource StepNumber}"/></Border>
+               <StackPanel><TextBlock Text="{DynamicResource Update.Help.Verify}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Update.Help.VerifyHint}" Style="{StaticResource StepHint}"/></StackPanel>
+              </DockPanel>
+              <DockPanel Margin="0,11,0,0">
+               <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="4" Style="{StaticResource StepNumber}"/></Border>
+               <StackPanel><TextBlock Text="{DynamicResource Update.Help.Swap}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Update.Help.SwapHint}" Style="{StaticResource StepHint}"/></StackPanel>
+              </DockPanel>
+              <DockPanel Margin="0,11,0,0">
+               <Border DockPanel.Dock="Left" Style="{StaticResource StepBadge}"><TextBlock Text="5" Style="{StaticResource StepNumber}"/></Border>
+               <StackPanel><TextBlock Text="{DynamicResource Update.Help.Return}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{DynamicResource Update.Help.ReturnHint}" Style="{StaticResource StepHint}"/></StackPanel>
+              </DockPanel>
+              <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,13,0,0" Padding="0,8,0,0"><TextBlock Text="{DynamicResource Update.Help.Manual}" Style="{StaticResource StepHint}"/></Border>
+              </StackPanel>
+             </Border>
+            </Popup>
+           </StackPanel>
            <TextBlock x:Name="UpdateText" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
           </StackPanel>
          </DockPanel>

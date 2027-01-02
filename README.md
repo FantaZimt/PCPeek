@@ -136,7 +136,7 @@ Sensoren, die bisher nur 0 oder gar nichts gemeldet haben, sind ausgeblendet. Mi
 
 PCPeek fragt nach dem Start einmal bei GitHub nach und zeigt dir, wenn es eine neue Version gibt. Angaben zu deinem PC
 werden dabei nicht gesendet. Ein Klick auf **Jetzt aktualisieren** lädt sie,
-prüft ihre digitale Unterschrift und startet PCPeek neu. Startet die neue Version nicht, kommt die alte zurück.
+prüft ihre digitale Signatur und startet PCPeek neu. Startet die neue Version nicht, kommt die alte zurück.
 Unter **Einstellungen → Info** kannst du die Prüfung abschalten oder einstellen, dass du lieber selbst herunterlädst. Dann beendest
 du PCPeek und entpackst die neue Zip in denselben Ordner. Deine Einstellungen bleiben in beiden Fällen erhalten.
 </details>
