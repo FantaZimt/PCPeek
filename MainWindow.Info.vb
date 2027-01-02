@@ -118,7 +118,7 @@ Partial Class MainWindow
             Directory.CreateDirectory(AppSettings.Folder)
             OpenLink(AppSettings.Folder)
         Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
-            MessageBox.Show(Me, ex.Message, "PCPeek")
+            Views.AskWindow.Ask(Me, "PCPeek", ex.Message, Strings.T("Ask.Close"))
         End Try
     End Sub
 
@@ -127,7 +127,7 @@ Partial Class MainWindow
         Try
             Process.Start(New ProcessStartInfo(address) With {.UseShellExecute = True})
         Catch ex As Win32Exception
-            MessageBox.Show(Me, Strings.T("Driver.Browser") & vbCrLf & address, "PCPeek")
+            Views.AskWindow.Ask(Me, "PCPeek", Strings.T("Driver.Browser") & vbCrLf & address, Strings.T("Ask.Close"))
         End Try
     End Sub
 End Class

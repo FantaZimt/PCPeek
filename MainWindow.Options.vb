@@ -353,7 +353,7 @@ Partial Class MainWindow
     Private Sub BackupLoad_Click(sender As Object, e As RoutedEventArgs)
         Dim dialog As New OpenFileDialog() With {.Filter = "JSON|*.json"}
         If Not dialog.ShowDialog(Me).GetValueOrDefault() Then Return
-        If MessageBox.Show(Me, Strings.T("Set.BackupQuestion"), "PCPeek", MessageBoxButton.OKCancel, MessageBoxImage.Question) = MessageBoxResult.OK Then LoadBackup(dialog.FileName)
+        If Views.AskWindow.Ask(Me, Strings.T("Set.BackupAsk"), Strings.T("Set.BackupQuestion"), Strings.T("Set.BackupUse"), Strings.T("Update.Cancel")) = 0 Then LoadBackup(dialog.FileName)
     End Sub
 
     ''' <summary>Takes over a backup. Everything in the window depends on the settings, so the app starts again.</summary>
@@ -378,7 +378,7 @@ Partial Class MainWindow
     End Sub
 
     Private Sub ResetSettings_Click(sender As Object, e As RoutedEventArgs)
-        If MessageBox.Show(Me, Strings.T("Set.ResetQuestion"), "PCPeek", MessageBoxButton.OKCancel, MessageBoxImage.Question) = MessageBoxResult.OK Then ResetSettings()
+        If Views.AskWindow.Ask(Me, Strings.T("Set.ResetAsk"), Strings.T("Set.ResetQuestion"), Strings.T("Set.Reset"), Strings.T("Update.Cancel")) = 0 Then ResetSettings()
     End Sub
 
     Private Sub ResetSettings()

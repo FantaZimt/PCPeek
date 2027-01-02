@@ -7,13 +7,15 @@ Imports PCPeek.Views
 Partial Class MainWindow
     Private _tray As TrayIcon
     Private _isExiting As Boolean
+    ''' <summary>Ended from the tray. After an update the app then comes back there, without opening the window.</summary>
+    Private _wasHidden As Boolean
     Private _stateBeforeTray As WindowState = WindowState.Normal
 
     ''' <summary>Starts everything. After a start by Windows the window can stay hidden in the tray.</summary>
-    Public Async Sub Begin(isAutostart As Boolean)
+    Public Async Sub Begin(isAutostart As Boolean, staysHidden As Boolean)
         ' The hotkey and the tray need the window handle, even if the window is never shown.
         Call New WindowInteropHelper(Me).EnsureHandle()
-        If Not (isAutostart AndAlso _settings.AutostartInTray) Then Show()
+        If Not (staysHidden OrElse (isAutostart AndAlso _settings.AutostartInTray)) Then Show()
         ShowDriverState()
         CheckAutostart()
         Dim updates = CheckAfterStartAsync(UpdateDelays, Function() UpdateChecker.GetLatestAsync())
@@ -43,6 +45,7 @@ Partial Class MainWindow
 
     Private Sub ExitApp()
         _isExiting = True
+        _wasHidden = Not IsVisible
         Close()
     End Sub
 

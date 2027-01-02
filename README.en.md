@@ -134,6 +134,7 @@ Sensors that have only reported 0 or nothing so far are hidden. “Show inactive
 
 PCPeek asks GitHub once after the start and tells you when there is a new version. Nothing about your PC is sent. One click
 on **Update now** loads it, checks its digital signature and restarts PCPeek. If the new version does not start, the old one comes back.
+While a game is running, you can have the update installed after the game. The game report is saved first.
 Under **Settings → Info** you can switch off the check or choose to download updates yourself. Then close PCPeek and extract the
 new zip to the same folder. Your settings are kept either way.
 </details>

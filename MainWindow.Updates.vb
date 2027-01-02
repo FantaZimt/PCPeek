@@ -17,6 +17,12 @@ Partial Class MainWindow
     Private _loading As CancellationTokenSource
     Private _loadedPercent As Integer
     Private _updateProblem As UpdateProblem
+    ' After the game. A short pause follows, in case the game is only restarted, and so the report can be seen.
+    Private Shared ReadOnly PauseAfterGame As TimeSpan = TimeSpan.FromSeconds(30)
+    ''' <summary>What the update waits for: Game, Busy or Soon. Empty if it does not wait.</summary>
+    Private _waitsFor As String = ""
+    Private _waitingGameId As Integer
+    Private _gameEndedAt As Date
     ''' <summary>Unpacked and checked. The files are exchanged when the window has closed.</summary>
     Private _installer As UpdateInstaller
     ''' <summary>Runs while the check mark in the sidebar tells that there is nothing new.</summary>
@@ -62,10 +68,11 @@ Partial Class MainWindow
         Dim isAvailable = _updateState = UpdateState.Available
         ' Nobody should be sent to a file that did not pass the check.
         Dim isUntrusted = _updateProblem = UpdateProblem.Untrusted
-        Dim isOffered = isAvailable AndAlso Not isLoading AndAlso Not isUntrusted
+        Dim canCancel = isLoading OrElse _waitsFor <> ""
+        Dim isOffered = isAvailable AndAlso Not canCancel AndAlso Not isUntrusted
         Dim progress = DescribeProgress()
         UpdateText.Text = If(progress <> "", progress, Strings.T("Update." & _updateState.ToString(), If(_latestVersion?.ToString(), ""), AboutInfo.AppVersion))
-        UpdateButton.IsEnabled = _updateState <> UpdateState.Checking AndAlso Not isLoading
+        UpdateButton.IsEnabled = _updateState <> UpdateState.Checking AndAlso Not canCancel
         UpdateToggle.IsChecked = _settings.ChecksForUpdates
         CheckChoice(UpdateChoices, If(_settings.InstallsUpdates, "Install", "Download"))
         Dim action = Strings.T(If(InstallsOnClick(), "Update.Install", "Update.Download"))
@@ -73,8 +80,8 @@ Partial Class MainWindow
         UpdateDownload.Visibility = VisibleIf(isOffered)
         UpdateNoticeButton.Content = action
         UpdateNoticeButton.Visibility = VisibleIf(isOffered)
-        UpdateNoticeLater.Content = Strings.T(If(isLoading, "Update.Cancel", If(isUntrusted, "Update.Understood", "Update.Later")))
-        UpdateCancel.Visibility = VisibleIf(isLoading)
+        UpdateNoticeLater.Content = Strings.T(If(canCancel, "Update.Cancel", If(isUntrusted, "Update.Understood", "Update.Later")))
+        UpdateCancel.Visibility = VisibleIf(canCancel)
         SidebarUpdate.Visibility = VisibleIf(isAvailable)
         If isAvailable Then
             SidebarUpdateText.Text = DescribeUpdate()
@@ -135,6 +142,7 @@ Partial Class MainWindow
     Private Function DescribeProgress() As String
         If _installer IsNot Nothing Then Return Strings.T("Update.Restart")
         If _loading IsNot Nothing Then Return Strings.T("Update.Loading", _latestVersion, _loadedPercent)
+        If _waitsFor <> "" Then Return Strings.T("Update.Waiting." & _waitsFor, _latestVersion)
         Return If(_updateProblem = UpdateProblem.None, "", Strings.T("Update.Problem." & _updateProblem.ToString()))
     End Function
 
@@ -167,8 +175,47 @@ Partial Class MainWindow
         End Using
         If _closing.IsCancellationRequested Then Return
         ShowUpdateState()
-        If _installer IsNot Nothing Then ExitApp()
+        If _installer IsNot Nothing Then
+            ExitApp()
+        ElseIf _updateProblem <> UpdateProblem.None AndAlso Not IsVisible Then
+            ShowInformation(New AlertMessage() With {
+                .IsInformation = True, .Symbol = ChrW(&HE7BA), .Title = Strings.T("Update.Undone"), .Detail = Strings.T("Update.TrayHint")})
+        End If
     End Function
+
+    Private Sub WaitForGame(processId As Integer)
+        _waitingGameId = processId
+        _gameEndedAt = Date.MinValue
+        _waitsFor = "Game"
+        ShowUpdateState()
+    End Sub
+
+    Private Sub StopWaiting()
+        _waitsFor = ""
+        ShowUpdateState()
+    End Sub
+
+    ''' <summary>Called with every measurement. Starts the update as soon as it disturbs nothing anymore.</summary>
+    Private Sub ContinueWaitingUpdate(load As Func(Of Version, IProgress(Of Double), CancellationToken, Task(Of Byte())))
+        If _waitsFor = "" Then Return
+        If _session IsNot Nothing Then _waitingGameId = _session.ProcessId
+        Dim before = _waitsFor
+        ' The report may have been stopped by hand while the game goes on.
+        If _session IsNot Nothing OrElse NativeMethods.IsProcessRunning(_waitingGameId) Then
+            _waitsFor = "Game"
+        ElseIf IsBenchmarkRunning OrElse _logger.IsRunning Then
+            _waitsFor = "Busy"
+        Else
+            If before <> "Soon" Then _gameEndedAt = Date.UtcNow
+            _waitsFor = "Soon"
+        End If
+        If _waitsFor = "Soon" AndAlso Date.UtcNow - _gameEndedAt >= PauseAfterGame Then
+            _waitsFor = ""
+            Dim installing = InstallUpdateAsync(load)
+        ElseIf _waitsFor <> before Then
+            ShowUpdateState()
+        End If
+    End Sub
 
     Private Sub ShowLoaded(share As Double)
         Dim percent = CInt(Math.Floor(share * 100))
@@ -208,6 +255,7 @@ Partial Class MainWindow
         Dim installs = CStr(DirectCast(sender, RadioButton).Tag) = "Install"
         If Not _isReady OrElse installs = _settings.InstallsUpdates Then Return
         _settings.InstallsUpdates = installs
+        If Not installs Then _waitsFor = ""
         SaveSoon()
         ShowUpdateState()
     End Sub
@@ -217,11 +265,23 @@ Partial Class MainWindow
             OpenLink(UpdateChecker.DownloadLink)
             Return
         End If
-        ' The restart ends all of this.
-        Dim isBusy = _session IsNot Nothing OrElse IsBenchmarkRunning OrElse _logger.IsRunning
-        If isBusy AndAlso MessageBox.Show(Me, Strings.T("Update.Busy"), "PCPeek", MessageBoxButton.OKCancel, MessageBoxImage.Question) <> MessageBoxResult.OK Then Return
-        Await InstallUpdateAsync(AddressOf UpdateSource.LoadAsync)
+        If MayUpdateNow() Then Await InstallUpdateAsync(AddressOf UpdateSource.LoadAsync)
     End Sub
+
+    ''' <summary>The restart ends a game report, a benchmark and a recording, so it asks first.</summary>
+    Private Function MayUpdateNow() As Boolean
+        Dim session = _session
+        Dim reasons As New List(Of String)()
+        If session IsNot Nothing Then reasons.Add(Strings.T(If(IsTooShort(session), "Update.AskShortGame", "Update.AskGame"), session.Name))
+        If IsBenchmarkRunning OrElse _logger.IsRunning Then reasons.Add(Strings.T("Update.AskBusy"))
+        If reasons.Count = 0 Then Return True
+        Dim title = Strings.T("Update.Ask", _latestVersion)
+        Dim text = String.Join(vbLf, reasons)
+        If session Is Nothing Then Return Views.AskWindow.Ask(Me, title, text, Strings.T("Update.Install"), Strings.T("Update.Cancel")) = 0
+        Dim answer = Views.AskWindow.Ask(Me, title, text, Strings.T("Update.AfterGame"), Strings.T("Update.Install"), Strings.T("Update.Cancel"))
+        If answer = 0 Then WaitForGame(session.ProcessId)
+        Return answer = 1
+    End Function
 
     ' A click opens it too, for touch and keyboard.
     Private Sub UpdateHelp_Open(sender As Object, e As RoutedEventArgs)
@@ -238,11 +298,16 @@ Partial Class MainWindow
 
     Private Sub UpdateCancel_Click(sender As Object, e As RoutedEventArgs)
         _loading?.Cancel()
+        StopWaiting()
     End Sub
 
     Private Sub UpdateLater_Click(sender As Object, e As RoutedEventArgs)
         If _loading IsNot Nothing Then
             _loading.Cancel()
+            Return
+        End If
+        If _waitsFor <> "" Then
+            StopWaiting()
             Return
         End If
         _isUpdatePostponed = True

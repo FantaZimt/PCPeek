@@ -11,6 +11,7 @@
 - `MainWindow.Tray.vb`, `Views/TrayIcon.vb`: symbol next to the clock
 - `MainWindow.Info.vb`, `Services/AboutInfo.vb`: info area of the settings; the version number is `Version` in `PCPeek.vbproj`
 - `MainWindow.Updates.vb`: check after the start, notice in the window, in the sidebar and in the tray
+- `Views/AskWindow.xaml`: questions and messages in the look of the app, instead of the box of Windows
 - `Services/UpdateChecker.vb`: asks GitHub for the newest version; the links to the project are here too
 - `MainWindow.Notices.vb`: boxes at the top of the detail pages that say what is wrong, where and why
 - `Services/UpdateSource.vb`: loads an update and checks its signature; the public key is here, the secret one is not on GitHub

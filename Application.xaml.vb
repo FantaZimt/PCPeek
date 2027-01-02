@@ -8,6 +8,7 @@ Class Application
     Private Const ReadySignalName As String = "Local\PCPeek-Ready"
     Private Const UpdatedArgument As String = "--updated"
     Private Const UpdateFailedArgument As String = "--update-failed"
+    Private Const HiddenArgument As String = "--hidden"
     Private Shared ReadOnly LongestStart As TimeSpan = TimeSpan.FromMinutes(2)
 
     ' Kept for the whole life of the app, otherwise the second start would not notice the first one.
@@ -30,7 +31,7 @@ Class Application
         Dim window As New MainWindow()
         MainWindow = window
         ThreadPool.RegisterWaitForSingleObject(_showSignal, Sub(state, timedOut) Dispatcher.BeginInvoke(Sub() window.ShowFromTray()), Nothing, Timeout.Infinite, False)
-        window.Begin(isAutostart)
+        window.Begin(isAutostart, e.Args.Contains(HiddenArgument))
         ' Only when the window is really there, the version before this one may go.
         Dispatcher.BeginInvoke(Sub() FinishUpdate(window, e.Args), DispatcherPriority.ApplicationIdle)
     End Sub
@@ -52,22 +53,23 @@ Class Application
     ''' <summary>Opens the app once more while this one is ending.</summary>
     Public Sub StartAgain()
         ReleaseInstance()
-        StartProgram("")?.Dispose()
+        StartProgram()?.Dispose()
     End Sub
 
     ''' <summary>
     ''' Exchanges the files and starts the new version. This one waits without a window until the new one is there.
     ''' If it does not start, the old files come back.
     ''' </summary>
-    Public Sub StartUpdated(installer As UpdateInstaller)
+    Public Sub StartUpdated(installer As UpdateInstaller, staysHidden As Boolean)
+        Dim extra = If(staysHidden, {HiddenArgument}, Array.Empty(Of String)())
         ReleaseInstance()
-        If installer.Swap() AndAlso WaitForNewVersion() Then Return
+        If installer.Swap() AndAlso WaitForNewVersion(extra) Then Return
         installer.Undo()
-        StartProgram(UpdateFailedArgument)?.Dispose()
+        StartProgram(extra.Prepend(UpdateFailedArgument).ToArray())?.Dispose()
     End Sub
 
-    Private Shared Function WaitForNewVersion() As Boolean
-        Using ready As New EventWaitHandle(False, EventResetMode.ManualReset, ReadySignalName), started = StartProgram(UpdatedArgument)
+    Private Shared Function WaitForNewVersion(extra As String()) As Boolean
+        Using ready As New EventWaitHandle(False, EventResetMode.ManualReset, ReadySignalName), started = StartProgram(extra.Prepend(UpdatedArgument).ToArray())
             If started Is Nothing Then Return False
             Dim watch = Stopwatch.StartNew()
             While watch.Elapsed < LongestStart
@@ -87,11 +89,13 @@ Class Application
         _instance.Dispose()
     End Sub
 
-    Private Shared Function StartProgram(argument As String) As Process
+    Private Shared Function StartProgram(ParamArray arguments As String()) As Process
         Try
             ' Without the shell, so the new process can be watched. It inherits the administrator rights.
             Dim info As New ProcessStartInfo(Environment.ProcessPath) With {.UseShellExecute = False, .WorkingDirectory = AppContext.BaseDirectory}
-            If argument <> "" Then info.ArgumentList.Add(argument)
+            For Each argument In arguments
+                info.ArgumentList.Add(argument)
+            Next
             Return Process.Start(info)
         Catch ex As ComponentModel.Win32Exception
             ' The user can still start it by hand.

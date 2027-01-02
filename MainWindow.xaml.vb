@@ -82,7 +82,7 @@ Class MainWindow
         _hardwareService.Dispose()
         MyBase.OnClosed(e)
         If _installer IsNot Nothing Then
-            DirectCast(Application.Current, Application).StartUpdated(_installer)
+            DirectCast(Application.Current, Application).StartUpdated(_installer, _wasHidden)
         ElseIf _restarts Then
             DirectCast(Application.Current, Application).StartAgain()
         End If
@@ -140,6 +140,7 @@ Class MainWindow
         _frames = _frameMeter.Read(NativeMethods.GetForegroundProcessId())
         _snapshot = New MetricSnapshot(readings, _frames)
         TrackGame()
+        ContinueWaitingUpdate(AddressOf UpdateSource.LoadAsync)
         CheckAlerts()
         SampleBenchmark()
         ShowHudValues(True)

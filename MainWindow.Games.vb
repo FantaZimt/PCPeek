@@ -101,7 +101,7 @@ Partial Class MainWindow
         _session = Nothing
         _frameMeter.Record = Nothing
         _limits.Dispose()
-        If session.PlayedSeconds < If(session.IsAutomatic, ShortestAutomaticSeconds, ShortestManualSeconds) Then
+        If IsTooShort(session) Then
             _gameMessage = Strings.T("Report.TooShort", session.Name)
             Return
         End If
@@ -112,6 +112,10 @@ Partial Class MainWindow
         If _settings.ReportPopup AndAlso Not _closing.IsCancellationRequested Then AnnounceReport(report)
         If GamesPanel.Visibility = Visibility.Visible Then ShowReports()
     End Sub
+
+    Private Shared Function IsTooShort(session As GameSession) As Boolean
+        Return session.PlayedSeconds < If(session.IsAutomatic, ShortestAutomaticSeconds, ShortestManualSeconds)
+    End Function
 
     Private Sub AnnounceReport(report As GameReport)
         Dim temperature = report.Find("gpu.temperature")
