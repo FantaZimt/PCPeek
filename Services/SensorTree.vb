@@ -169,8 +169,11 @@ Namespace Services
                 Next
                 Selected = If(FindGroup(chosenKey), If(FindGroup(GetDefaultKey(devices, view)), all))
             End If
+            ' A page with a single device needs no color to tell the devices apart.
+            Dim open = If(DeviceName = "", TryCast(If(TypeOf Selected Is KindRow, GetParent(Selected), Selected), DeviceRow), Nothing)
             For Each heading In Groups.OfType(Of HeadingRow)()
                 heading.IsSelected = heading Is Selected
+                heading.Part = If(open IsNot Nothing AndAlso (heading Is open OrElse TypeOf heading Is KindRow), open.Category.ToString(), "")
             Next
         End Sub
 

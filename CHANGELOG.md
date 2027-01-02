@@ -2,6 +2,11 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## 1.22.2 (2027-01-02)
+
+### Verbessert
+- **Zusammengehöriges in einer Farbe:** Wählst du bei „Alle Sensoren“ links ein Gerät, bekommen es und seine Gruppen die Farbe des Bauteils, und eine Linie verbindet sie.
+
 ## 1.22.1 (2027-01-02)
 
 ### Verbessert

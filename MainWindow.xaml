@@ -52,14 +52,18 @@
   <GridLength x:Key="TypeColumn">1.2*</GridLength>
   <!-- Entry on the left of the sensor page. -->
   <DataTemplate x:Key="GroupTile">
+   <Grid>
+   <!-- Carries the color of the part for the whole entry. Below an open device it is also the line that ties its groups together. -->
+   <Border x:Name="Rail" Visibility="Collapsed" Width="3" Margin="5,-6,0,6" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}"/>
    <Button x:Name="Tile" Style="{StaticResource PlainButton}" Margin="0,0,0,6" Click="Group_Click" ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
     <Border x:Name="Bd" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource PanelLineBrush}" BorderThickness="1" CornerRadius="{DynamicResource ButtonCorner}" MinHeight="54">
      <Grid>
+      <Border x:Name="Tint" Opacity="0.12" Background="{Binding Background, ElementName=Rail}" CornerRadius="{DynamicResource ButtonCorner}"/>
       <Border Background="{Binding Mark.Fill}" CornerRadius="{DynamicResource ButtonCorner}"/>
       <Border Background="{Binding Mark.Line}" Width="3" CornerRadius="1.5" Margin="0,9" HorizontalAlignment="Left"/>
       <DockPanel Margin="13,7,5,7">
        <Grid Width="28" VerticalAlignment="Center">
-        <TextBlock x:Name="Glyph" Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource SoftTextBrush}"/>
+        <TextBlock x:Name="Glyph" Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{Binding Background, ElementName=Rail}"/>
         <Path x:Name="Drawing" Visibility="Collapsed" Width="16" Height="16" HorizontalAlignment="Left" StrokeThickness="1.15" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stroke="{Binding Foreground, ElementName=Glyph}"/>
        </Grid>
        <!-- The star takes the place of the number under the mouse, and stays if something below is a favorite. -->
@@ -77,7 +81,13 @@
      </Grid>
     </Border>
    </Button>
+   </Grid>
    <DataTemplate.Triggers>
+    <DataTrigger Binding="{Binding Part}" Value="Processor"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource ProcessorBrush}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Part}" Value="Graphics"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource GraphicsBrush}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Part}" Value="Memory"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource MemoryBrush}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Part}" Value="Storage"><Setter TargetName="Rail" Property="Background" Value="{DynamicResource StorageBrush}"/></DataTrigger>
+    <DataTrigger Binding="{Binding Part}" Value=""><Setter TargetName="Tint" Property="Opacity" Value="0"/><Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource SoftTextBrush}"/></DataTrigger>
     <DataTrigger Binding="{Binding Symbol}" Value="All"><Setter TargetName="Glyph" Property="Text" Value="&#xE8A9;"/></DataTrigger>
     <DataTrigger Binding="{Binding Symbol}" Value="Processor"><Setter TargetName="Glyph" Property="Text" Value="&#xE950;"/></DataTrigger>
     <DataTrigger Binding="{Binding Symbol}" Value="Storage"><Setter TargetName="Glyph" Property="Text" Value="&#xEDA2;"/></DataTrigger>
@@ -102,14 +112,14 @@
     <DataTrigger Binding="{Binding Symbol}" Value="Memory"><Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="Drawing" Property="Visibility" Value="Visible"/><Setter TargetName="Drawing" Property="Data" Value="{StaticResource Drawing.Memory}"/></DataTrigger>
     <DataTrigger Binding="{Binding Symbol}" Value="Fan"><Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="Drawing" Property="Visibility" Value="Visible"/><Setter TargetName="Drawing" Property="Data" Value="{StaticResource Drawing.Fan}"/></DataTrigger>
     <DataTrigger Binding="{Binding Summary}" Value=""><Setter TargetName="SummaryText" Property="Visibility" Value="Collapsed"/></DataTrigger>
-        <DataTrigger Binding="{Binding IsNested, FallbackValue=False}" Value="True"><Setter TargetName="Tile" Property="Margin" Value="16,0,0,6"/><Setter TargetName="Bd" Property="MinHeight" Value="46"/></DataTrigger>
+    <DataTrigger Binding="{Binding IsNested, FallbackValue=False}" Value="True"><Setter TargetName="Rail" Property="Visibility" Value="Visible"/><Setter TargetName="Tile" Property="Margin" Value="16,0,0,6"/><Setter TargetName="Bd" Property="MinHeight" Value="46"/></DataTrigger>
     <Trigger SourceName="Bd" Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/><Setter TargetName="StarButton" Property="Opacity" Value="1"/><Setter TargetName="CountText" Property="Opacity" Value="0"/></Trigger>
     <DataTrigger Binding="{Binding Favorites}" Value="Some"><Setter TargetName="StarButton" Property="Opacity" Value="1"/><Setter TargetName="CountText" Property="Opacity" Value="0"/><Setter TargetName="Star" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
     <DataTrigger Binding="{Binding Favorites}" Value="All"><Setter TargetName="StarButton" Property="Opacity" Value="1"/><Setter TargetName="CountText" Property="Opacity" Value="0"/><Setter TargetName="Star" Property="Text" Value="★"/><Setter TargetName="Star" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
     <DataTrigger Binding="{Binding Symbol}" Value="All"><Setter TargetName="StarButton" Property="Visibility" Value="Collapsed"/><Setter TargetName="CountText" Property="Opacity" Value="1"/></DataTrigger>
     <DataTrigger Binding="{Binding IsSelected}" Value="True">
-     <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-     <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+     <Setter TargetName="Tint" Property="Opacity" Value="0.28"/><Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Background, ElementName=Rail}"/>
+     <Setter TargetName="Glyph" Property="Foreground" Value="{Binding Background, ElementName=Rail}"/>
     </DataTrigger>
    </DataTemplate.Triggers>
   </DataTemplate>

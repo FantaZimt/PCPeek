@@ -31,6 +31,7 @@ Namespace Models
         Inherits TableRow
 
         Private _isSelected As Boolean
+        Private _part As String = ""
         Private _summary As String = ""
         Private _count As Integer
         Private _favorites As FavoriteShare
@@ -72,6 +73,16 @@ Namespace Models
             End Get
             Set(newValue As Boolean)
                 SetField(_isSelected, newValue)
+            End Set
+        End Property
+
+        ''' <summary>The category whose color the entry on the left has, or empty. Set for the open device and its groups.</summary>
+        Public Property Part As String
+            Get
+                Return _part
+            End Get
+            Set(newValue As String)
+                SetField(_part, newValue)
             End Set
         End Property
 

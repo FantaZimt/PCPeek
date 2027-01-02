@@ -2,6 +2,11 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 1.22.2 (2027-01-02)
+
+### Improved
+- **One color for what belongs together:** Choose a device on the left under “All sensors”, and it and its groups take on the color of the part, connected by a line.
+
 ## 1.22.1 (2027-01-02)
 
 ### Improved
